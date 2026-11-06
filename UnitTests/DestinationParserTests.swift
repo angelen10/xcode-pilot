@@ -42,6 +42,18 @@ final class DestinationParserTests: XCTestCase {
         XCTAssertEqual(destinations.last?.isPlaceholder, true)
     }
 
+    func testParsesXcode272CompatibleDestinationsOnly() {
+        let updatedOutput = output
+            .replacingOccurrences(of: "Available destinations for", with: "Destinations compatible with")
+            .replacingOccurrences(of: "Ineligible destinations for", with: "Destinations incompatible with")
+
+        let destinations = DestinationParser.parse(updatedOutput)
+
+        XCTAssertEqual(destinations, DestinationParser.parse(output))
+        XCTAssertEqual(destinations.count, 5)
+        XCTAssertFalse(destinations.contains { $0.platform == "visionOS" })
+    }
+
     func testSpecifiers() {
         let destinations = DestinationParser.parse(output)
         let catalyst = destinations[0]

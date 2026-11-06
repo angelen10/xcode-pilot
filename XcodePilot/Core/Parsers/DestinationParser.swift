@@ -6,17 +6,17 @@ import Foundation
 enum DestinationParser {
 
     // MARK: - Internal methods
-    /// Parses the "Available destinations" section
+    /// Parses compatible destinations in both legacy and Xcode 27.2 output
     static func parse(_ output: String) -> [Destination] {
         var result: [Destination] = []
         var isInAvailable = false
         for rawLine in output.split(separator: "\n", omittingEmptySubsequences: false) {
             let line = rawLine.trimmingCharacters(in: .whitespaces)
-            if line.hasPrefix(Constants.availableHeader) {
+            if Constants.availableHeaders.contains(where: line.hasPrefix) {
                 isInAvailable = true
                 continue
             }
-            if line.hasPrefix(Constants.ineligibleHeader) {
+            if Constants.ineligibleHeaders.contains(where: line.hasPrefix) {
                 isInAvailable = false
                 continue
             }
@@ -90,8 +90,8 @@ enum DestinationParser {
 }
 
 private enum Constants {
-    static let availableHeader = "Available destinations"
-    static let ineligibleHeader = "Ineligible destinations"
+    static let availableHeaders = ["Available destinations", "Destinations compatible with"]
+    static let ineligibleHeaders = ["Ineligible destinations", "Destinations incompatible with"]
     static let designedForPrefix = "Designed for"
     static let fieldKey = #/(?:^|,\s*)(platform|arch|variant|id|OS|name|error):/#
 }
