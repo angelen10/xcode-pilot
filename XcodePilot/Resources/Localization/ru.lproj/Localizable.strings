@@ -88,6 +88,8 @@
 "panel.tab.devices" = "Устройства";
 "header.reload" = "Перечитать схемы и устройства";
 "header.detach" = "Открыть в окне";
+"header.pinWindow" = "Поверх всех окон";
+"header.unpinWindow" = "Отключить режим поверх окон";
 "header.settings" = "Настройки";
 
 // MARK: - Toolbar

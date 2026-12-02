@@ -17,6 +17,7 @@ final class StatusBarController: NSObject {
     private let appStateRepository: AppStateRepository
     private let timerScheduler: TimerSchedulerProtocol
     private var window: NSWindow?
+    private var popoverPreferredHeight = CommonConstants.panelHeight
     private var animationTimer: Timer?
     private var outsideClickMonitors: [Any] = []
     private var animationPhase: Double = .zero
@@ -44,6 +45,7 @@ final class StatusBarController: NSObject {
         configureStatusItem()
         configurePopover()
         bindPublishers()
+        bindWindowLevel()
     }
 
     // MARK: - Private methods
@@ -66,6 +68,7 @@ final class StatusBarController: NSObject {
             guard let self else {
                 return
             }
+            popoverPreferredHeight = height
             popover.contentSize.height = fittedHeight(height, in: statusItem.button?.window?.screen)
         }
         popover.contentViewController = NSHostingController(rootView: root)
@@ -102,6 +105,16 @@ final class StatusBarController: NSObject {
                     self?.window?.close()
                 }
             })
+            .store(in: &cancellables)
+    }
+
+    private func bindWindowLevel() {
+        coordinator.$keepsWindowOnTop
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] keepsWindowOnTop in
+                self?.window?.level = keepsWindowOnTop ? .floating : .normal
+            }
             .store(in: &cancellables)
     }
 
@@ -150,6 +163,8 @@ final class StatusBarController: NSObject {
         popover.performClose(nil)
         let window = window ?? makeWindow()
         self.window = window
+        window.level = coordinator.keepsWindowOnTop ? .floating : .normal
+        resizeWindow(window, to: popoverPreferredHeight)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         appStateRepository.isPanelVisible.send(true)
@@ -186,20 +201,33 @@ final class StatusBarController: NSObject {
 
     private func makeWindow() -> NSWindow {
         let root = RootCoordinatorView(coordinator: coordinator) { [weak self] height in
-            guard let window = self?.window, let content = window.contentView else {
+            guard let self, let window, coordinator.isDetached else {
                 return
             }
-            let availableHeight = self?.fittedHeight(height, in: window.screen) ?? height
-            window.setContentSize(NSSize(width: content.bounds.width, height: availableHeight))
+            resizeWindow(window, to: height)
         }
         let window = NSWindow(contentViewController: NSHostingController(rootView: root))
         window.title = CommonConstants.appName
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.isReleasedWhenClosed = false
+        window.hidesOnDeactivate = false
         window.setContentSize(NSSize(width: CommonConstants.panelWidth, height: CommonConstants.panelHeight))
         window.setFrameAutosaveName(Constants.windowAutosaveName)
         window.delegate = self
         return window
+    }
+
+    private func resizeWindow(_ window: NSWindow, to contentHeight: CGFloat) {
+        let screen = window.screen ?? statusItem.button?.window?.screen
+        let current = window.frame
+        let content = window.contentRect(forFrameRect: current)
+        let chromeHeight = current.height - content.height
+        let height = fittedHeight(contentHeight + chromeHeight, in: screen)
+        let resized = NSRect(x: current.minX, y: current.maxY - height, width: current.width, height: height)
+        let frame = window.constrainFrameRect(resized, to: screen)
+        if frame != current {
+            window.setFrame(frame, display: window.isVisible)
+        }
     }
 
     private func render() {

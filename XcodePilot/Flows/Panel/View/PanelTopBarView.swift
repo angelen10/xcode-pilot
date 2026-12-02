@@ -8,6 +8,9 @@ struct PanelTopBarView: View {
     // MARK: - Properties
     @ObservedObject var viewModel: PanelViewModel
 
+    let isDetached: Bool
+    let keepsWindowOnTop: Bool
+    let toggleWindowOnTop: () -> Void
     let addEntry: () -> Void
 
     // MARK: - Layout
@@ -20,7 +23,15 @@ struct PanelTopBarView: View {
             SymbolButton(symbolName: "iphone", help: Localizations.Xcode.devicesAndSimulators) {
                 viewModel.show(.devicesAndSimulators)
             }
-            SymbolButton(symbolName: "macwindow.on.rectangle", help: Localizations.Header.detach, action: viewModel.detach)
+            if isDetached {
+                SymbolButton(
+                    symbolName: keepsWindowOnTop ? "pin.fill" : "pin",
+                    help: keepsWindowOnTop ? Localizations.Header.unpinWindow : Localizations.Header.pinWindow,
+                    action: toggleWindowOnTop
+                )
+            } else {
+                SymbolButton(symbolName: "macwindow.on.rectangle", help: Localizations.Header.detach, action: viewModel.detach)
+            }
             SymbolButton(symbolName: "gearshape", help: Localizations.Header.settings, action: viewModel.openSettings)
             SymbolButton(symbolName: "power", help: Localizations.Menu.quit, action: viewModel.quit)
         }

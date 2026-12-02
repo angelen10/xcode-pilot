@@ -88,6 +88,8 @@
 "panel.tab.devices" = "Devices";
 "header.reload" = "Reload Schemes and Destinations";
 "header.detach" = "Open in a Window";
+"header.pinWindow" = "Always on Top";
+"header.unpinWindow" = "Turn Off Always on Top";
 "header.settings" = "Settings";
 
 // MARK: - Toolbar

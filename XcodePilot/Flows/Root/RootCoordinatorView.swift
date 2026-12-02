@@ -12,15 +12,24 @@ struct RootCoordinatorView: View {
     @State private var entriesHeight: CGFloat = .zero
     @State private var topBarHeight: CGFloat = .zero
 
-    private var panelHeight: CGFloat {
-        coordinator.settingsViewModel == nil && detailID == nil ? max(entriesHeight + topBarHeight, 1) : CommonConstants.panelHeight
+    private var panelHeight: CGFloat? {
+        if coordinator.settingsViewModel != nil || detailID != nil {
+            return CommonConstants.panelHeight
+        }
+        return topBarHeight > .zero ? entriesHeight + topBarHeight : nil
     }
 
     // MARK: - Layout
     var body: some View {
         NavigationStack {
             VStack(spacing: .zero) {
-                PanelTopBarView(viewModel: coordinator.panelViewModel, addEntry: coordinator.addEntry)
+                PanelTopBarView(
+                    viewModel: coordinator.panelViewModel,
+                    isDetached: coordinator.isDetached,
+                    keepsWindowOnTop: coordinator.keepsWindowOnTop,
+                    toggleWindowOnTop: coordinator.toggleWindowOnTop,
+                    addEntry: coordinator.addEntry
+                )
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topBarHeight = $0 }
                 ScrollView {
                     VStack(spacing: .zero) {
@@ -57,8 +66,10 @@ struct RootCoordinatorView: View {
             ExportView(viewModel: $0)
         }
         .frame(minWidth: CommonConstants.panelWidth, maxWidth: .infinity, maxHeight: .infinity)
-        .onChange(of: panelHeight) { _, height in
-            resize(height)
+        .onChange(of: panelHeight, initial: true) { _, height in
+            if let height {
+                resize(height)
+            }
         }
     }
 

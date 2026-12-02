@@ -33,6 +33,7 @@ final class RootCoordinator: IdentifiableObject {
     // MARK: - Properties
     /// Whether the panel lives in its own window rather than in the menu bar popover
     @Published private(set) var isDetached = false
+    @Published private(set) var keepsWindowOnTop = false
     private let navigation = CurrentValueSubject<NavigationEvent?, Never>(nil)
     private var cancellables = Set<AnyCancellable>()
 
@@ -42,6 +43,7 @@ final class RootCoordinator: IdentifiableObject {
         devicesViewModel = DevicesViewModelFactory.build(with: navigation)
 
         primaryRemoved = defaults.getModel(with: Bool.self, by: .primaryRemoved) ?? false
+        keepsWindowOnTop = defaults.getModel(with: Bool.self, by: .keepsPanelWindowOnTop) ?? false
         entryIDs = defaults.getModel(with: [UUID].self, by: .panelEntries) ?? []
         projectEmojis = defaults.getModel(with: [String: String].self, by: .projectEmojis) ?? [:]
         additionalPanels = entryIDs.map { PanelViewModelFactory.buildEntry(id: $0, navigation: navigation) }
@@ -50,6 +52,11 @@ final class RootCoordinator: IdentifiableObject {
     }
 
     // MARK: - Internal methods
+    func toggleWindowOnTop() {
+        keepsWindowOnTop.toggle()
+        defaults.saveModel(keepsWindowOnTop, by: .keepsPanelWindowOnTop)
+    }
+
     func selectEntry(_ id: String?) {
         activeEntryID = entries.first { $0.id == id }?.id ?? entries.first?.id
         defaults.saveModel(activeEntryID, by: .activePanelEntry)
