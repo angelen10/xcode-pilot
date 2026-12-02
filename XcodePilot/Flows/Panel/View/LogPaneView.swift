@@ -14,7 +14,7 @@ struct LogPaneView: View {
             HStack(spacing: Margin.x4) {
                 Toggle(Localizations.Log.compact, isOn: Binding(get: { viewModel.isCompactLog }, set: viewModel.setCompactLog))
                     .toggleStyle(.checkbox)
-                    .help(Localizations.Log.compactHelp)
+                    .nativeToolTip(Localizations.Log.compactHelp)
                 Spacer(minLength: .zero)
                 Button(Localizations.Log.copy, action: viewModel.copyLog)
                 Button(Localizations.Log.openFull, action: viewModel.openLog)

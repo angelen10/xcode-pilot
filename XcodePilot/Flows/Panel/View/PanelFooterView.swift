@@ -2,7 +2,7 @@
 
 import SwiftUI
 
-/// Less frequent actions and the way to Xcode's own windows
+/// Application controls and shortcuts to Xcode windows
 struct PanelFooterView: View {
 
     // MARK: - Properties
@@ -11,27 +11,6 @@ struct PanelFooterView: View {
     // MARK: - Layout
     var body: some View {
         HStack(spacing: Margin.x6) {
-            Group {
-                Button {
-                    viewModel.start(.test)
-                } label: {
-                    Label(BuildAction.test.title, systemImage: "checkmark.diamond")
-                }
-                .keyboardShortcut("u")
-                Button {
-                    viewModel.start(.clean)
-                } label: {
-                    Label(BuildAction.clean.title, systemImage: "trash")
-                }
-                .keyboardShortcut("k", modifiers: [.command, .shift])
-                Button {
-                    viewModel.start(.archive)
-                } label: {
-                    Label(BuildAction.archive.title, systemImage: "archivebox")
-                }
-            }
-            .disabled(viewModel.canStart == false)
-
             Spacer(minLength: Margin.x4)
 
             SymbolButton(symbolName: "square.grid.2x2", help: Localizations.Xcode.organizer) {

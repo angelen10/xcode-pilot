@@ -83,7 +83,7 @@ struct IssueRowView: View {
                     viewModel.open(issue)
                 }
                 .buttonStyle(.link)
-                .help(issue.location ?? shortLocation)
+                .nativeToolTip(issue.location ?? shortLocation)
             }
             if let target = issue.target {
                 Text(target)

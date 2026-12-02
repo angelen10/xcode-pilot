@@ -97,7 +97,7 @@ struct SettingsView: View {
             toggle(Localizations.Settings.Build.bringSimulatorToFront, \.bringsSimulatorToFront)
             toggle(Localizations.Settings.Build.allowProvisioningUpdates, \.allowsProvisioningUpdates)
             toggle(Localizations.Settings.Build.skipMacroValidation, \.skipsMacroValidation)
-                .help(Localizations.Settings.Build.skipMacroValidationHelp)
+                .nativeToolTip(Localizations.Settings.Build.skipMacroValidationHelp)
         }
     }
 

@@ -20,8 +20,39 @@ struct SymbolButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .help(help)
         .disabled(isEnabled == false)
+        .nativeToolTip(help)
+    }
+
+}
+
+extension View {
+
+    func nativeToolTip(_ text: String) -> some View {
+        overlay(ToolTipRegion(text: text))
+            .accessibilityHint(text)
+    }
+
+}
+
+private struct ToolTipRegion: NSViewRepresentable {
+
+    final class Region: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            nil
+        }
+    }
+
+    let text: String
+
+    func makeNSView(context: Context) -> Region {
+        Region()
+    }
+
+    func updateNSView(_ view: Region, context: Context) {
+        if view.toolTip != text {
+            view.toolTip = text
+        }
     }
 
 }

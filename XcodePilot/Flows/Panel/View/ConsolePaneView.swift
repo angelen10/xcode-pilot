@@ -31,7 +31,7 @@ struct ConsolePaneView: View {
                     Text(Localizations.Console.Filter.count(viewModel.consoleLines.count, viewModel.consoleLineCount))
                         .font(.system(size: Constants.fontSize).monospacedDigit())
                         .foregroundStyle(Colors.textSecondary.color)
-                        .help(Localizations.Console.Filter.countHelp)
+                        .nativeToolTip(Localizations.Console.Filter.countHelp)
                         .fixedSize()
                 }
                 Button(Localizations.Log.copy, action: viewModel.copyConsole)
@@ -85,7 +85,7 @@ struct ConsolePaneView: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help(Localizations.Console.Filter.options)
+        .nativeToolTip(Localizations.Console.Filter.options)
     }
 
 }

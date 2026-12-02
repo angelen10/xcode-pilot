@@ -15,6 +15,15 @@ struct ToolbarView: View {
 
     // MARK: - Layout
     var body: some View {
+        VStack(alignment: .leading, spacing: Margin.x3) {
+            buildControls
+            projectActions
+        }
+        .padding(.horizontal, Margin.x6)
+        .padding(.bottom, Margin.x4)
+    }
+
+    private var buildControls: some View {
         HStack(spacing: Margin.x2) {
             Button {
                 viewModel.start(.run)
@@ -23,7 +32,7 @@ struct ToolbarView: View {
                     .frame(width: Constants.buttonWidth)
             }
             .keyboardShortcut("r")
-            .help(Localizations.Toolbar.runHelp(HotKey.run.displayName))
+            .nativeToolTip(Localizations.Toolbar.runHelp(HotKey.run.displayName))
             .disabled(viewModel.canRun == false)
 
             Button(action: viewModel.stop) {
@@ -31,7 +40,7 @@ struct ToolbarView: View {
                     .frame(width: Constants.buttonWidth)
             }
             .keyboardShortcut(".")
-            .help(Localizations.Toolbar.stopHelp(HotKey.stop.displayName))
+            .nativeToolTip(Localizations.Toolbar.stopHelp(HotKey.stop.displayName))
             .disabled(isStoppable == false)
 
             Button {
@@ -41,7 +50,7 @@ struct ToolbarView: View {
                     .frame(width: Constants.buttonWidth)
             }
             .keyboardShortcut("b")
-            .help(Localizations.Toolbar.buildHelp(HotKey.build.displayName))
+            .nativeToolTip(Localizations.Toolbar.buildHelp(HotKey.build.displayName))
             .disabled(viewModel.canStart == false)
 
             schemeMenu
@@ -49,8 +58,32 @@ struct ToolbarView: View {
             configurationMenu
         }
         .controlSize(.regular)
-        .padding(.horizontal, Margin.x6)
-        .padding(.bottom, Margin.x4)
+    }
+
+    private var projectActions: some View {
+        HStack(spacing: Margin.x6) {
+            Button {
+                viewModel.start(.test)
+            } label: {
+                Label(BuildAction.test.title, systemImage: "checkmark.diamond")
+            }
+            .keyboardShortcut("u")
+            Button {
+                viewModel.start(.clean)
+            } label: {
+                Label(BuildAction.clean.title, systemImage: "trash")
+            }
+            .keyboardShortcut("k", modifiers: [.command, .shift])
+            Button {
+                viewModel.start(.archive)
+            } label: {
+                Label(BuildAction.archive.title, systemImage: "archivebox")
+            }
+        }
+        .buttonStyle(.borderless)
+        .labelStyle(.titleAndIcon)
+        .font(.caption)
+        .disabled(viewModel.canStart == false)
     }
 
     private var schemeMenu: some View {
@@ -67,7 +100,7 @@ struct ToolbarView: View {
         }
         .frame(minWidth: Constants.schemeMinWidth, maxWidth: Constants.schemeMaxWidth)
         .disabled(viewModel.schemes.isEmpty)
-        .help(Localizations.Toolbar.scheme)
+        .nativeToolTip(Localizations.Toolbar.scheme)
     }
 
     private var destinationMenu: some View {
@@ -99,7 +132,7 @@ struct ToolbarView: View {
         }
         .frame(minWidth: Constants.destinationMinWidth, maxWidth: .infinity)
         .disabled(viewModel.scheme == nil)
-        .help(Localizations.Toolbar.destination)
+        .nativeToolTip(Localizations.Toolbar.destination)
     }
 
     /// Rarely changed, so it only takes an icon; the tooltip names the configuration in use
@@ -124,7 +157,7 @@ struct ToolbarView: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .disabled(viewModel.configurations.isEmpty)
-        .help("\(Localizations.Toolbar.configuration): \(viewModel.configurationTitle)")
+        .nativeToolTip("\(Localizations.Toolbar.configuration): \(viewModel.configurationTitle)")
     }
 
     // MARK: - Private methods
