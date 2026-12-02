@@ -238,7 +238,16 @@
 "panel.collapse" = "Свернуть подробности";
 "panel.expand" = "Развернуть подробности";
 "project.addEntry" = "Добавить проект";
+"project.menuBarEmoji" = "Эмодзи в строке меню…";
+"project.defaultEmoji" = "Восстановить значок по умолчанию";
 "project.removeEntry" = "Удалить эту запись";
 
+"panel.details" = "Сведения о проекте";
+"menu.indicator.launching" = "Запуск";
+"menu.indicator.working" = "Работа";
+"menu.indicator.running" = "Запущен";
+"menu.indicator.done" = "Готово";
+"menu.indicator.failed" = "Ошибка";
+"menu.activeProject" = "Активный проект";
 "toolbar.openDerivedData" = "Открыть DerivedData";
 "toolbar.openDirectoryFailed" = "Не удалось открыть %@ в Finder.";

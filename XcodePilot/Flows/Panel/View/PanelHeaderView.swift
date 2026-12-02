@@ -7,10 +7,21 @@ struct PanelHeaderView: View {
 
     // MARK: - Properties
     @ObservedObject var viewModel: PanelViewModel
+    let isActive: Bool
+    let activate: () -> Void
+    let emoji: String?
+    let setEmoji: (String?) -> Void
+    let showDetails: () -> Void
 
     // MARK: - Layout
     var body: some View {
         HStack(spacing: Margin.x2) {
+            SymbolButton(
+                symbolName: isActive ? "largecircle.fill.circle" : "circle",
+                help: Localizations.Menu.activeProject,
+                action: activate
+            )
+            emojiMenu
             projectMenu
 
             if let directory = viewModel.repositoryRoot ?? viewModel.project?.directory {
@@ -28,6 +39,7 @@ struct PanelHeaderView: View {
                 ProgressView()
                     .controlSize(.small)
             }
+            SymbolButton(symbolName: "sidebar.right", help: Localizations.Panel.details, action: showDetails)
             SymbolButton(symbolName: "arrow.clockwise", help: Localizations.Header.reload, isEnabled: viewModel.project != nil) {
                 viewModel.reloadProject()
             }
@@ -42,6 +54,42 @@ struct PanelHeaderView: View {
         }
         .padding(.horizontal, Margin.x6)
         .padding(.vertical, Margin.x4)
+    }
+
+    private var emojiMenu: some View {
+        Menu {
+            ForEach(Constants.emojis, id: \.self) { choice in
+                Button {
+                    setEmoji(choice)
+                } label: {
+                    if emoji == choice {
+                        Label(choice, systemImage: "checkmark")
+                    } else {
+                        Text(choice)
+                    }
+                }
+            }
+            Divider()
+            Button(Localizations.Project.defaultEmoji) { setEmoji(nil) }
+                .disabled(emoji == nil)
+        } label: {
+            Group {
+                if let emoji {
+                    Text(emoji)
+                } else {
+                    Image(systemName: viewModel.project?.symbolName ?? "folder.badge.plus")
+                        .foregroundStyle(Colors.accentColor.color)
+                }
+            }
+            .font(.system(size: Constants.iconSize, weight: .semibold))
+            .frame(width: Constants.iconSize)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .nativeToolTip(Localizations.Project.menuBarEmoji)
+        .accessibilityLabel(Localizations.Project.menuBarEmoji)
+        .disabled(viewModel.project == nil)
     }
 
     private var projectMenu: some View {
@@ -62,7 +110,7 @@ struct PanelHeaderView: View {
             }
             Divider()
             Button(Localizations.Project.open, action: viewModel.openProject)
-                .keyboardShortcut("o")
+                .keyboardShortcut(isActive ? KeyboardShortcut("o") : nil)
             if let project = viewModel.project {
                 Button(Localizations.Project.reveal, action: viewModel.revealProject)
                 Button(Localizations.Project.removeFromRecents) {
@@ -71,9 +119,6 @@ struct PanelHeaderView: View {
             }
         } label: {
             HStack(spacing: Margin.x3) {
-                Image(systemName: viewModel.project?.symbolName ?? "folder.badge.plus")
-                    .font(.system(size: Constants.iconSize, weight: .semibold))
-                    .foregroundStyle(Colors.accentColor.color)
                 VStack(alignment: .leading, spacing: .zero) {
                     Text(viewModel.project?.name ?? Localizations.Project.choose)
                         .font(.system(size: Constants.titleSize, weight: .semibold))
@@ -110,6 +155,7 @@ struct PanelHeaderView: View {
 }
 
 private enum Constants {
+    static let emojis = ["🍊", "🌊", "🌙", "☀️", "🚀", "⚡️", "🔥", "🌱", "🐱", "🛠️", "📱", "💻"]
     static let iconSize: CGFloat = 18
     static let titleSize: CGFloat = 14
     static let pathSize: CGFloat = 10

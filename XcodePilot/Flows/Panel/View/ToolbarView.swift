@@ -7,6 +7,8 @@ struct ToolbarView: View {
 
     // MARK: - Properties
     @ObservedObject var viewModel: PanelViewModel
+    let isActive: Bool
+    let removeEntry: () -> Void
 
     // MARK: - Computed properties
     private var isStoppable: Bool {
@@ -31,7 +33,7 @@ struct ToolbarView: View {
                 Image(systemName: "play.fill")
                     .frame(width: Constants.buttonWidth)
             }
-            .keyboardShortcut("r")
+            .keyboardShortcut(isActive ? KeyboardShortcut("r") : nil)
             .nativeToolTip(Localizations.Toolbar.runHelp(HotKey.run.displayName))
             .disabled(viewModel.canRun == false)
 
@@ -39,7 +41,7 @@ struct ToolbarView: View {
                 Image(systemName: "stop.fill")
                     .frame(width: Constants.buttonWidth)
             }
-            .keyboardShortcut(".")
+            .keyboardShortcut(isActive ? KeyboardShortcut(".") : nil)
             .nativeToolTip(Localizations.Toolbar.stopHelp(HotKey.stop.displayName))
             .disabled(isStoppable == false)
 
@@ -49,7 +51,7 @@ struct ToolbarView: View {
                 Image(systemName: "hammer.fill")
                     .frame(width: Constants.buttonWidth)
             }
-            .keyboardShortcut("b")
+            .keyboardShortcut(isActive ? KeyboardShortcut("b") : nil)
             .nativeToolTip(Localizations.Toolbar.buildHelp(HotKey.build.displayName))
             .disabled(viewModel.canStart == false)
 
@@ -67,7 +69,7 @@ struct ToolbarView: View {
             } label: {
                 Label(BuildAction.test.title, systemImage: "checkmark.diamond")
             }
-            .keyboardShortcut("u")
+            .keyboardShortcut(isActive ? KeyboardShortcut("u") : nil)
             .disabled(viewModel.canStart == false)
             Button(action: viewModel.openDerivedData) {
                 Label(Localizations.Toolbar.openDerivedData, systemImage: "folder")
@@ -78,7 +80,7 @@ struct ToolbarView: View {
             } label: {
                 Label(BuildAction.clean.title, systemImage: "trash")
             }
-            .keyboardShortcut("k", modifiers: [.command, .shift])
+            .keyboardShortcut(isActive ? KeyboardShortcut("k", modifiers: [.command, .shift]) : nil)
             .disabled(viewModel.canStart == false)
             Button {
                 viewModel.start(.archive)
@@ -86,6 +88,10 @@ struct ToolbarView: View {
                 Label(BuildAction.archive.title, systemImage: "archivebox")
             }
             .disabled(viewModel.canStart == false)
+            Button(action: removeEntry) {
+                Label(Localizations.Project.removeEntry, systemImage: "minus.circle")
+            }
+            .disabled(isStoppable)
         }
         .buttonStyle(.borderless)
         .labelStyle(.titleAndIcon)

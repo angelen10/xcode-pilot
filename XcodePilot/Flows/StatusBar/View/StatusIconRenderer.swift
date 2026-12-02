@@ -2,36 +2,57 @@
 
 import AppKit
 
-/// Draws the menu bar icon. Neutral states are template images, so they follow the menu bar's
-/// appearance; the result badges are colored and drawn over a glyph in the label color.
+/// Draws the ordered project indicators and their fixed-width titles.
 enum StatusIconRenderer {
 
     // MARK: - Internal methods
-    /// - Parameter phase: Animation phase in `0..<1` for the spinning and pulsing states
-    static func image(for state: StatusIconState, phase: Double) -> NSImage {
-        let image = NSImage(size: Constants.size, flipped: false) { rect in
-            draw(state, phase: phase, in: rect)
+    static func image(for indicators: [StatusBarViewModel.Indicator], phase: Double) -> NSImage {
+        let itemWidth = Constants.size.width + Constants.itemSpacing + Constants.titleWidth
+        let size = NSSize(width: itemWidth * CGFloat(indicators.count), height: Constants.size.height)
+        return NSImage(size: size, flipped: false) { _ in
+            for (index, indicator) in indicators.enumerated() {
+                let title = makeTitle(for: indicator)
+                let titleWidth = min(ceil(title.size().width), Constants.titleWidth - Constants.titleSpacing)
+                let titleSpacing = titleWidth > .zero ? Constants.titleSpacing : .zero
+                let groupWidth = Constants.size.width + titleSpacing + titleWidth
+                let x = CGFloat(index) * itemWidth + (itemWidth - groupWidth) / 2
+                draw(indicator.icon, phase: phase, in: NSRect(origin: NSPoint(x: x, y: .zero), size: Constants.size))
+                if let emoji = indicator.emoji {
+                    let font = NSFont.systemFont(ofSize: Constants.emojiSize)
+                    let badge = NSAttributedString(string: emoji, attributes: [.font: font])
+                    badge.draw(at: NSPoint(x: x - Constants.emojiInset, y: Constants.size.height - badge.size().height))
+                }
+                if titleWidth > .zero {
+                    let height = ceil(title.size().height)
+                    let origin = NSPoint(x: x + Constants.size.width + titleSpacing, y: (Constants.size.height - height) / 2)
+                    title.draw(in: NSRect(origin: origin, size: NSSize(width: titleWidth, height: height)))
+                }
+            }
             return true
         }
-        switch state {
-        case .idle, .working, .running:
-            image.isTemplate = true
-        case .succeeded, .failed:
-            image.isTemplate = false
-        }
-        return image
     }
 
     // MARK: - Private methods
+    private static func makeTitle(for indicator: StatusBarViewModel.Indicator) -> NSAttributedString {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: Constants.titleFontSize, weight: .medium),
+            .foregroundColor: indicator.isTitleAlert ? Colors.failure.nsColor : NSColor.labelColor,
+            .paragraphStyle: paragraph
+        ]
+        return NSAttributedString(string: indicator.title, attributes: attributes)
+    }
+
     private static func draw(_ state: StatusIconState, phase: Double, in rect: NSRect) {
         switch state {
         case .idle:
-            drawSymbol(Constants.idleSymbol, pointSize: Constants.largeSymbolSize, color: .black, in: rect)
+            drawSymbol(Constants.idleSymbol, pointSize: Constants.largeSymbolSize, color: .labelColor, in: rect)
         case .working(let work, let progress):
-            drawSymbol(work.symbolName, pointSize: Constants.smallSymbolSize, color: .black, in: rect)
+            drawSymbol(work.symbolName, pointSize: Constants.smallSymbolSize, color: .labelColor, in: rect)
             drawRing(progress: progress, phase: phase, in: rect)
         case .running:
-            drawSymbol(Constants.runningSymbol, pointSize: Constants.smallSymbolSize, color: .black, in: rect)
+            drawSymbol(Constants.runningSymbol, pointSize: Constants.smallSymbolSize, color: .labelColor, in: rect)
             drawPulse(phase: phase, in: rect)
         case .succeeded:
             drawSymbol(Constants.idleSymbol, pointSize: Constants.largeSymbolSize, color: .labelColor, in: rect)
@@ -59,7 +80,7 @@ enum StatusIconRenderer {
         let track = NSBezierPath()
         track.appendArc(withCenter: center, radius: radius, startAngle: .zero, endAngle: Constants.fullCircle)
         track.lineWidth = Constants.ringWidth
-        NSColor.black.withAlphaComponent(Constants.trackAlpha).setStroke()
+        NSColor.labelColor.withAlphaComponent(Constants.trackAlpha).setStroke()
         track.stroke()
 
         let arc = NSBezierPath()
@@ -73,7 +94,7 @@ enum StatusIconRenderer {
         }
         arc.lineWidth = Constants.ringWidth
         arc.lineCapStyle = .round
-        NSColor.black.setStroke()
+        NSColor.labelColor.setStroke()
         arc.stroke()
     }
 
@@ -85,7 +106,7 @@ enum StatusIconRenderer {
         ring.lineWidth = Constants.ringWidth
         // Breathes between half and full opacity
         let alpha = Constants.pulseMinimalAlpha + (1 - Constants.pulseMinimalAlpha) * (0.5 + 0.5 * sin(phase * 2 * .pi))
-        NSColor.black.withAlphaComponent(alpha).setStroke()
+        NSColor.labelColor.withAlphaComponent(alpha).setStroke()
         ring.stroke()
     }
 
@@ -109,6 +130,12 @@ enum StatusIconRenderer {
 }
 
 private enum Constants {
+    static let itemSpacing: CGFloat = 5
+    static let titleWidth: CGFloat = 58
+    static let emojiSize: CGFloat = 9
+    static let emojiInset: CGFloat = 2
+    static let titleSpacing: CGFloat = 3
+    static let titleFontSize: CGFloat = 11
     static let size = NSSize(width: 18, height: 18)
     static let idleSymbol = "hammer.fill"
     static let runningSymbol = "play.fill"

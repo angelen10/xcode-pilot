@@ -16,7 +16,18 @@ final class RootCoordinator: IdentifiableObject {
 
     @Published private(set) var additionalPanels: [PanelViewModel] = []
     @Published private(set) var primaryRemoved = false
+    @Published private(set) var activeEntryID: String?
+    @Published private(set) var projectEmojis: [String: String] = [:]
     private var entryIDs: [UUID] = []
+
+    var entries: [(id: String, panel: PanelViewModel)] {
+        let primary = primaryRemoved ? [] : [(id: "primary", panel: panelViewModel)]
+        return primary + zip(entryIDs, additionalPanels).map { (id: $0.0.uuidString, panel: $0.1) }
+    }
+
+    var activePanel: PanelViewModel? {
+        entries.first { $0.id == activeEntryID }?.panel
+    }
     private let defaults = ServiceLocator.resolve(UserDefaultsServiceProtocol.self)
 
     // MARK: - Properties
@@ -32,11 +43,26 @@ final class RootCoordinator: IdentifiableObject {
 
         primaryRemoved = defaults.getModel(with: Bool.self, by: .primaryRemoved) ?? false
         entryIDs = defaults.getModel(with: [UUID].self, by: .panelEntries) ?? []
+        projectEmojis = defaults.getModel(with: [String: String].self, by: .projectEmojis) ?? [:]
         additionalPanels = entryIDs.map { PanelViewModelFactory.buildEntry(id: $0, navigation: navigation) }
+        selectEntry(defaults.getModel(with: String.self, by: .activePanelEntry))
         bindPublishers()
     }
 
     // MARK: - Internal methods
+    func selectEntry(_ id: String?) {
+        activeEntryID = entries.first { $0.id == id }?.id ?? entries.first?.id
+        defaults.saveModel(activeEntryID, by: .activePanelEntry)
+    }
+
+    func setEmoji(_ emoji: String?, for id: String) {
+        guard entries.contains(where: { $0.id == id }) else {
+            return
+        }
+        projectEmojis[id] = emoji
+        defaults.saveModel(projectEmojis, by: .projectEmojis)
+    }
+
     func addEntry() {
         guard let url = ProjectOpenPanel.run() else {
             return
@@ -45,10 +71,15 @@ final class RootCoordinator: IdentifiableObject {
             panelViewModel.alertMessage = Localizations.Project.OpenPanel.title
             return
         }
-        if primaryRemoved && additionalPanels.isEmpty {
+        if let existing = entries.first(where: { $0.panel.projectProvider.project == project }) {
+            selectEntry(existing.id)
+            return
+        }
+        if additionalPanels.isEmpty && (primaryRemoved || panelViewModel.projectProvider.project == nil) {
             panelViewModel.select(project)
             primaryRemoved = false
             defaults.saveModel(false, by: .primaryRemoved)
+            selectEntry("primary")
             return
         }
         let id = UUID()
@@ -57,6 +88,7 @@ final class RootCoordinator: IdentifiableObject {
         additionalPanels.append(panel)
         entryIDs.append(id)
         defaults.saveModel(entryIDs, by: .panelEntries)
+        selectEntry(id.uuidString)
     }
 
     func removeEntry(_ panel: PanelViewModel) {
@@ -72,6 +104,9 @@ final class RootCoordinator: IdentifiableObject {
             entryIDs.remove(at: index)
             defaults.saveModel(entryIDs, by: .panelEntries)
         }
+        projectEmojis = projectEmojis.filter { emoji in entries.contains { $0.id == emoji.key } }
+        defaults.saveModel(projectEmojis, by: .projectEmojis)
+        selectEntry(activeEntryID)
     }
 
     /// Called each time the panel comes on screen

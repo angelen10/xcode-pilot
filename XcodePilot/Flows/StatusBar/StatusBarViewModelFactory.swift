@@ -6,13 +6,7 @@ enum StatusBarViewModelFactory {
 
     // MARK: - Public methods
     @MainActor
-    static func build() -> StatusBarViewModel {
-        @Dependency
-        var buildProvider: BuildProviderProtocol
-        @Dependency
-        var runProvider: RunProviderProtocol
-        @Dependency
-        var projectProvider: ProjectProviderProtocol
+    static func build(coordinator: RootCoordinator) -> StatusBarViewModel {
         @Dependency
         var preferencesProvider: PreferencesProviderProtocol
         @Dependency
@@ -25,9 +19,7 @@ enum StatusBarViewModelFactory {
         var appStateRepository: AppStateRepository
 
         return StatusBarViewModel(
-            buildProvider: buildProvider,
-            runProvider: runProvider,
-            projectProvider: projectProvider,
+            coordinator: coordinator,
             preferencesProvider: preferencesProvider,
             xcodeProvider: xcodeProvider,
             hotKeyService: hotKeyService,

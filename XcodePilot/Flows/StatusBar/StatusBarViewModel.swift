@@ -9,83 +9,92 @@ import Foundation
 final class StatusBarViewModel: ObservableObject {
 
     // MARK: - Properties
-    @Published private(set) var icon: StatusIconState = .idle
-    @Published private(set) var title = String.empty
-    @Published private(set) var isTitleAlert = false
-    @Published private(set) var tooltip = CommonConstants.appName
-    private let buildProvider: BuildProviderProtocol
-    private let runProvider: RunProviderProtocol
-    private let projectProvider: ProjectProviderProtocol
+    struct Indicator: Equatable {
+        let icon: StatusIconState
+        var title = String.empty
+        var isTitleAlert = false
+        var emoji: String?
+    }
+
+    @Published private(set) var indicators: [Indicator] = []
+    private(set) var tooltip = CommonConstants.appName
+    private let coordinator: RootCoordinator
+    private var buildProvider: BuildProviderProtocol? { coordinator.activePanel?.buildProvider }
+    private var runProvider: RunProviderProtocol? { coordinator.activePanel?.runProvider }
+    private var projectProvider: ProjectProviderProtocol? { coordinator.activePanel?.projectProvider }
+
+    var entries: [(id: String, panel: PanelViewModel)] { coordinator.entries }
+    var activeEntryID: String? { coordinator.activeEntryID }
+
+    func selectEntry(_ id: String) {
+        coordinator.selectEntry(id)
+    }
     private let preferencesProvider: PreferencesProviderProtocol
     private let xcodeProvider: XcodeProviderProtocol
     private let hotKeyService: HotKeyServiceProtocol
     private let timerScheduler: TimerSchedulerProtocol
     private let appStateRepository: AppStateRepository
     private var clockTimer: Timer?
-    private var badgeTimer: Timer?
-    /// The finished activity whose success badge has been shown long enough
-    private var expiredActivityId: UUID?
     private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Computed properties
     var recentProjects: [ProjectRef] {
-        projectProvider.recentProjects
+        projectProvider?.recentProjects ?? []
     }
 
     var project: ProjectRef? {
-        projectProvider.project
+        projectProvider?.project
     }
 
     var schemes: [String] {
-        projectProvider.info?.schemes ?? []
+        projectProvider?.info?.schemes ?? []
     }
 
     var scheme: String? {
-        projectProvider.scheme
+        projectProvider?.scheme
     }
 
     var destinationGroups: [DestinationGroup] {
-        DestinationGroup.make(from: projectProvider.destinations, recent: projectProvider.recentDestinations)
+        guard let projectProvider else {
+            return []
+        }
+        return DestinationGroup.make(from: projectProvider.destinations, recent: projectProvider.recentDestinations)
     }
 
     var destination: Destination? {
-        projectProvider.destination
+        projectProvider?.destination
     }
 
     var isBusy: Bool {
-        buildProvider.isBusy
+        buildProvider?.isBusy == true
     }
 
     var isAppRunning: Bool {
-        runProvider.run?.isActive == true
+        runProvider?.run?.isActive == true
     }
 
     var canStart: Bool {
-        projectProvider.request != nil && isBusy == false
+        projectProvider?.request != nil && isBusy == false
     }
 
     var canRun: Bool {
-        canStart && projectProvider.destination?.isRunnable == true
+        canStart && projectProvider?.destination?.isRunnable == true
     }
 
     var lastArchive: ArchiveInfo? {
-        buildProvider.lastArchive
+        buildProvider?.lastArchive
     }
 
     // MARK: - Init/Deinit
     init(
-        buildProvider: BuildProviderProtocol,
-        runProvider: RunProviderProtocol,
-        projectProvider: ProjectProviderProtocol,
+        coordinator: RootCoordinator,
         preferencesProvider: PreferencesProviderProtocol,
         xcodeProvider: XcodeProviderProtocol,
         hotKeyService: HotKeyServiceProtocol,
         timerScheduler: TimerSchedulerProtocol,
         appStateRepository: AppStateRepository
     ) {
-        self.buildProvider = buildProvider
-        self.runProvider = runProvider
-        self.projectProvider = projectProvider
+        self.coordinator = coordinator
         self.preferencesProvider = preferencesProvider
         self.xcodeProvider = xcodeProvider
         self.hotKeyService = hotKeyService
@@ -98,32 +107,26 @@ final class StatusBarViewModel: ObservableObject {
 
     // MARK: - Internal methods
     func start(_ action: BuildAction) {
-        guard let request = projectProvider.request, isBusy == false else {
+        guard action == .run ? canRun : canStart else {
             return
         }
-        buildProvider.start(action, request: request)
+        coordinator.activePanel?.start(action)
     }
 
     func stop() {
-        if isBusy {
-            buildProvider.cancel()
-        } else {
-            Task { [runProvider] in
-                await runProvider.stop()
-            }
-        }
+        coordinator.activePanel?.stop()
     }
 
     func select(_ project: ProjectRef) {
-        projectProvider.select(project)
+        projectProvider?.select(project)
     }
 
     func selectScheme(_ scheme: String) {
-        projectProvider.selectScheme(scheme)
+        projectProvider?.selectScheme(scheme)
     }
 
     func selectDestination(_ destination: Destination) {
-        projectProvider.selectDestination(destination)
+        projectProvider?.selectDestination(destination)
     }
 
     func showPanel() {
@@ -164,12 +167,21 @@ final class StatusBarViewModel: ObservableObject {
 
     // MARK: - Private methods
     private func bindPublishers() {
-        Publishers.Merge4(
-            buildProvider.publisher,
-            runProvider.publisher,
-            projectProvider.publisher,
-            preferencesProvider.publisher.map { _ in () }
+        let entryChanges = Publishers.Merge3(
+            coordinator.$additionalPanels.map { _ in () },
+            coordinator.$primaryRemoved.map { _ in () },
+            coordinator.$activeEntryID.map { _ in () }
         )
+        .receive(on: DispatchQueue.main)
+        .map { [weak coordinator] _ -> AnyPublisher<Void, Never> in
+            let changes = coordinator?.entries.flatMap { entry in
+                [entry.panel.buildProvider.publisher, entry.panel.runProvider.publisher, entry.panel.projectProvider.publisher]
+            } ?? []
+            return Publishers.MergeMany(changes).prepend(()).eraseToAnyPublisher()
+        }
+        .switchToLatest()
+
+        Publishers.Merge3(entryChanges, preferencesProvider.publisher.map { _ in () }, coordinator.$projectEmojis.map { _ in () })
         .throttle(for: Constants.refreshThrottle, scheduler: DispatchQueue.main, latest: true)
         .sink(receiveValue: { [weak self] in
             self?.refresh()
@@ -207,25 +219,53 @@ final class StatusBarViewModel: ObservableObject {
 
     private func refresh() {
         let preferences = preferencesProvider.preferences
-        let activity = buildProvider.activity
-        let run = runProvider.run
-
-        icon = makeIcon(activity: activity, run: run)
-        isTitleAlert = false
-        title = String.empty
-        if let activity, activity.isRunning {
-            title = preferences.showsElapsedTime ? activity.duration.readableDuration : String.empty
-        } else if let activity, case .failed = icon, preferences.showsIssueCount, activity.errorCount > .zero {
-            title = "\(activity.errorCount)"
-            isTitleAlert = true
+        var lines = [CommonConstants.appName]
+        var needsClock = false
+        let states = entries.map { entry in
+            let panel = entry.panel
+            let activity = panel.buildProvider.activity
+            let run = panel.runProvider.run
+            let showsBadge = activity.map {
+                $0.status == .succeeded && (preferences.successBadgeDuration <= .zero
+                    || Date().timeIntervalSince($0.finishedAt ?? Date()) < preferences.successBadgeDuration)
+            } ?? false
+            let icon = makeIcon(activity: activity, run: run, showsBadge: showsBadge)
+            var indicator = Indicator(icon: icon, title: statusTitle(for: icon))
+            indicator.emoji = coordinator.projectEmojis[entry.id]
+            if let activity, activity.isRunning {
+                needsClock = true
+                if preferences.showsElapsedTime {
+                    indicator.title = activity.duration.readableDuration
+                }
+            } else if let activity, case .failed = icon, preferences.showsIssueCount, activity.errorCount > .zero {
+                indicator.title = "\(activity.errorCount)"
+                indicator.isTitleAlert = true
+            }
+            needsClock = needsClock || (showsBadge && preferences.successBadgeDuration > .zero)
+            lines.append(contentsOf: makeTooltip(projectProvider: panel.projectProvider, activity: activity, run: run))
+            return indicator
         }
-        tooltip = makeTooltip(activity: activity, run: run)
-
-        updateClock(isTicking: activity?.isRunning == true)
-        scheduleBadgeExpiry(for: activity, duration: preferences.successBadgeDuration)
+        tooltip = lines.joined(separator: String.lineBreak)
+        indicators = states.isEmpty ? [Indicator(icon: .idle)] : states
+        updateClock(isTicking: needsClock)
     }
 
-    private func makeIcon(activity: BuildActivity?, run: AppRun?) -> StatusIconState {
+    private func statusTitle(for icon: StatusIconState) -> String {
+        switch icon {
+        case .idle:
+            return Localizations.Activity.ready
+        case .working(let work, _):
+            return work == .install ? Localizations.Menu.Indicator.launching : Localizations.Menu.Indicator.working
+        case .running:
+            return Localizations.Menu.Indicator.running
+        case .succeeded:
+            return Localizations.Menu.Indicator.done
+        case .failed:
+            return Localizations.Menu.Indicator.failed
+        }
+    }
+
+    private func makeIcon(activity: BuildActivity?, run: AppRun?, showsBadge: Bool) -> StatusIconState {
         if let activity, activity.isRunning {
             return .working(work(for: activity.action), progress: activity.estimatedProgress)
         }
@@ -242,7 +282,7 @@ final class StatusBarViewModel: ObservableObject {
         case .failed:
             return .failed
         case .succeeded:
-            return expiredActivityId == activity.id ? .idle : .succeeded
+            return showsBadge ? .succeeded : .idle
         case .running, .cancelled:
             return .idle
         }
@@ -263,8 +303,8 @@ final class StatusBarViewModel: ObservableObject {
         }
     }
 
-    private func makeTooltip(activity: BuildActivity?, run: AppRun?) -> String {
-        var lines = [CommonConstants.appName]
+    private func makeTooltip(projectProvider: ProjectProviderProtocol, activity: BuildActivity?, run: AppRun?) -> [String] {
+        var lines: [String] = []
         if let project = projectProvider.project {
             let selection = [project.name, projectProvider.scheme, projectProvider.destination?.displayName]
             lines.append(selection.compactMap { $0 }.joined(separator: " · "))
@@ -279,7 +319,7 @@ final class StatusBarViewModel: ObservableObject {
         if let run, run.isActive {
             lines.append(run.stateDescription)
         }
-        return lines.joined(separator: String.lineBreak)
+        return lines
     }
 
     /// Ticks once a second while something runs, for the elapsed time and the estimated progress
@@ -293,18 +333,6 @@ final class StatusBarViewModel: ObservableObject {
             return
         }
         clockTimer = timerScheduler.makeTimer(timeInterval: Constants.clockInterval, repeats: true) { [weak self] in
-            self?.refresh()
-        }
-    }
-
-    private func scheduleBadgeExpiry(for activity: BuildActivity?, duration: TimeInterval) {
-        guard let activity, activity.status == .succeeded, expiredActivityId != activity.id, duration > .zero, badgeTimer == nil else {
-            return
-        }
-        let delay = max(duration - Date().timeIntervalSince(activity.finishedAt ?? Date()), .zero)
-        badgeTimer = timerScheduler.makeTimer(timeInterval: delay, repeats: false) { [weak self] in
-            self?.badgeTimer = nil
-            self?.expiredActivityId = activity.id
             self?.refresh()
         }
     }

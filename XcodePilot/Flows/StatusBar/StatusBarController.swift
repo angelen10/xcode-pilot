@@ -9,7 +9,7 @@ import SwiftUI
 final class StatusBarController: NSObject {
 
     // MARK: - Properties
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusBar.system.thickness)
     private let popover = NSPopover()
     private let viewModel: StatusBarViewModel
     private let coordinator: RootCoordinator
@@ -18,6 +18,7 @@ final class StatusBarController: NSObject {
     private let timerScheduler: TimerSchedulerProtocol
     private var window: NSWindow?
     private var animationTimer: Timer?
+    private var outsideClickMonitors: [Any] = []
     private var animationPhase: Double = .zero
     private var cancellables = Set<AnyCancellable>()
 
@@ -62,13 +63,16 @@ final class StatusBarController: NSObject {
         popover.delegate = self
         popover.contentSize = NSSize(width: CommonConstants.panelWidth, height: CommonConstants.panelHeight)
         let root = RootCoordinatorView(coordinator: coordinator) { [weak self] height in
-            self?.popover.contentSize.height = height
+            guard let self else {
+                return
+            }
+            popover.contentSize.height = fittedHeight(height, in: statusItem.button?.window?.screen)
         }
         popover.contentViewController = NSHostingController(rootView: root)
     }
 
     private func bindPublishers() {
-        Publishers.CombineLatest4(viewModel.$icon, viewModel.$title, viewModel.$isTitleAlert, viewModel.$tooltip)
+        viewModel.$indicators
             .receive(on: DispatchQueue.main)
             .sink(receiveValue: { [weak self] _ in
                 self?.render()
@@ -151,12 +155,42 @@ final class StatusBarController: NSObject {
         appStateRepository.isPanelVisible.send(true)
     }
 
+    private func monitorOutsideClicks() {
+        guard outsideClickMonitors.isEmpty else {
+            return
+        }
+        let mask: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] _ in
+            self?.popover.performClose(nil)
+        }) {
+            outsideClickMonitors.append(monitor)
+        }
+        if let monitor = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            guard let self, let clickedWindow = event.window,
+                  let popoverWindow = popover.contentViewController?.view.window,
+                  clickedWindow !== popoverWindow, clickedWindow !== statusItem.button?.window,
+                  clickedWindow.parent !== popoverWindow else {
+                return event
+            }
+            popover.performClose(nil)
+            return event
+        }) {
+            outsideClickMonitors.append(monitor)
+        }
+    }
+
+    private func fittedHeight(_ height: CGFloat, in screen: NSScreen?) -> CGFloat {
+        let available = screen?.visibleFrame.height ?? CommonConstants.panelHeight
+        return min(height, max(available - Margin.x(12), 1))
+    }
+
     private func makeWindow() -> NSWindow {
         let root = RootCoordinatorView(coordinator: coordinator) { [weak self] height in
             guard let window = self?.window, let content = window.contentView else {
                 return
             }
-            window.setContentSize(NSSize(width: content.bounds.width, height: height))
+            let availableHeight = self?.fittedHeight(height, in: window.screen) ?? height
+            window.setContentSize(NSSize(width: content.bounds.width, height: availableHeight))
         }
         let window = NSWindow(contentViewController: NSHostingController(rootView: root))
         window.title = CommonConstants.appName
@@ -172,23 +206,21 @@ final class StatusBarController: NSObject {
         guard let button = statusItem.button else {
             return
         }
-        button.image = StatusIconRenderer.image(for: viewModel.icon, phase: animationPhase)
         button.toolTip = viewModel.tooltip
+        renderIndicators(on: button)
+        updateAnimation(isAnimated: viewModel.indicators.contains { $0.icon.isAnimated })
+    }
 
-        if viewModel.title.isEmpty {
-            button.title = String.empty
-            button.attributedTitle = NSAttributedString()
-        } else {
-            var attributes: [NSAttributedString.Key: Any] = [
-                .font: NSFont.monospacedDigitSystemFont(ofSize: Constants.titleFontSize, weight: .medium),
-                .baselineOffset: Constants.titleBaselineOffset
-            ]
-            if viewModel.isTitleAlert {
-                attributes[.foregroundColor] = Colors.failure.nsColor
-            }
-            button.attributedTitle = NSAttributedString(string: String.space + viewModel.title, attributes: attributes)
+    private func renderIndicators(on button: NSStatusBarButton) {
+        let image = StatusIconRenderer.image(
+            for: viewModel.indicators,
+            phase: animationPhase
+        )
+        let length = image.size.width + Constants.statusItemPadding
+        if statusItem.length != length {
+            statusItem.length = length
         }
-        updateAnimation(isAnimated: viewModel.icon.isAnimated)
+        button.image = image
     }
 
     private func updateAnimation(isAnimated: Bool) {
@@ -205,7 +237,9 @@ final class StatusBarController: NSObject {
                 return
             }
             animationPhase = (animationPhase + Constants.phaseStep).truncatingRemainder(dividingBy: 1)
-            statusItem.button?.image = StatusIconRenderer.image(for: viewModel.icon, phase: animationPhase)
+            if let button = statusItem.button {
+                renderIndicators(on: button)
+            }
         }
     }
 
@@ -215,10 +249,13 @@ final class StatusBarController: NSObject {
 extension StatusBarController: NSPopoverDelegate {
 
     func popoverDidShow(_ notification: Notification) {
+        monitorOutsideClicks()
         appStateRepository.isPanelVisible.send(true)
     }
 
     func popoverDidClose(_ notification: Notification) {
+        outsideClickMonitors.forEach(NSEvent.removeMonitor)
+        outsideClickMonitors.removeAll()
         appStateRepository.isPanelVisible.send(window?.isVisible == true)
     }
 
@@ -237,7 +274,6 @@ extension StatusBarController: NSWindowDelegate {
 private enum Constants {
     static let frameInterval: TimeInterval = 1.0 / 15
     static let phaseStep = 1.0 / 18
-    static let titleFontSize: CGFloat = 11
-    static let titleBaselineOffset: CGFloat = 0.5
+    static let statusItemPadding: CGFloat = 12
     static let windowAutosaveName = "PanelWindow"
 }

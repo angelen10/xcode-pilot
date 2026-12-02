@@ -8,82 +8,58 @@ struct RootCoordinatorView: View {
     @ObservedObject var coordinator: RootCoordinator
 
     var resize: (CGFloat) -> Void
-    @State private var isExpanded = true
-    @State private var compactHeight: CGFloat = .zero
+    @State private var detailID: String?
+    @State private var entriesHeight: CGFloat = .zero
+    @State private var topBarHeight: CGFloat = .zero
 
     private var panelHeight: CGFloat {
-        if coordinator.additionalPanels.isEmpty == false || (isExpanded && coordinator.primaryRemoved == false)
-            || coordinator.settingsViewModel != nil {
-            return CommonConstants.panelHeight
-        }
-        return compactHeight == .zero ? CommonConstants.panelHeight : compactHeight
-    }
-
-    private var primaryPanel: some View {
-        Group {
-            if coordinator.primaryRemoved == false {
-                PanelView(viewModel: coordinator.panelViewModel, devicesViewModel: coordinator.devicesViewModel, isExpanded: $isExpanded) {
-                    coordinator.removeEntry(coordinator.panelViewModel)
-                }
-                .frame(height: coordinator.additionalPanels.isEmpty == false && isExpanded ? CommonConstants.panelHeight : nil)
-            }
-        }
+        coordinator.settingsViewModel == nil && detailID == nil ? max(entriesHeight + topBarHeight, 1) : CommonConstants.panelHeight
     }
 
     // MARK: - Layout
     var body: some View {
         NavigationStack {
             VStack(spacing: .zero) {
-                if coordinator.additionalPanels.isEmpty {
-                    primaryPanel
-                } else {
-                    ScrollView {
-                        VStack(spacing: .zero) {
-                            primaryPanel
-                            ForEach(coordinator.additionalPanels) { panel in
-                                AdditionalPanel(viewModel: panel, devicesViewModel: coordinator.devicesViewModel) {
-                                    coordinator.removeEntry(panel)
-                                }
-                            }
+                PanelTopBarView(viewModel: coordinator.panelViewModel, addEntry: coordinator.addEntry)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topBarHeight = $0 }
+                ScrollView {
+                    VStack(spacing: .zero) {
+                        ForEach(coordinator.entries, id: \.id) { entry in
+                            PanelView(
+                                viewModel: entry.panel,
+                                isActive: entry.id == coordinator.activeEntryID,
+                                activate: { coordinator.selectEntry(entry.id) },
+                                emoji: coordinator.projectEmojis[entry.id],
+                                setEmoji: { coordinator.setEmoji($0, for: entry.id) },
+                                showDetails: { detailID = entry.id },
+                                removeEntry: { coordinator.removeEntry(entry.panel) }
+                            )
                         }
                     }
-                }
-                PanelFooterView(viewModel: coordinator.panelViewModel, addEntry: coordinator.addEntry)
-            }
-            .fixedSize(horizontal: false, vertical: coordinator.additionalPanels.isEmpty && (isExpanded == false || coordinator.primaryRemoved))
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                if coordinator.additionalPanels.isEmpty && (isExpanded == false || coordinator.primaryRemoved) {
-                    compactHeight = height
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { entriesHeight = $0 }
                 }
             }
                 .navigation(model: $coordinator.settingsViewModel, mode: .push()) {
                     SettingsView(viewModel: $0)
                 }
+            .navigationDestination(item: $detailID) { id in
+                if let entry = coordinator.entries.first(where: { $0.id == id }) {
+                    ProjectDetailsView(
+                        viewModel: entry.panel,
+                        devicesViewModel: coordinator.devicesViewModel,
+                        isActive: id == coordinator.activeEntryID,
+                        goBack: { detailID = nil }
+                    )
+                }
+            }
         }
         .navigation(model: $coordinator.exportViewModel, mode: .modalPresent()) {
             ExportView(viewModel: $0)
         }
-        .frame(
-            minWidth: CommonConstants.panelWidth,
-            maxWidth: .infinity,
-            minHeight: panelHeight,
-            maxHeight: panelHeight == CommonConstants.panelHeight ? .infinity : panelHeight
-        )
+        .frame(minWidth: CommonConstants.panelWidth, maxWidth: .infinity, maxHeight: .infinity)
         .onChange(of: panelHeight) { _, height in
             resize(height)
         }
     }
 
-}
-
-private struct AdditionalPanel: View {
-    let viewModel: PanelViewModel
-    let devicesViewModel: DevicesViewModel
-    let removeEntry: () -> Void
-    @State private var isExpanded = false
-
-    var body: some View {
-        PanelView(viewModel: viewModel, devicesViewModel: devicesViewModel, isExpanded: $isExpanded, removeEntry: removeEntry)
-            .frame(height: isExpanded ? CommonConstants.panelHeight : nil)
-    }
 }

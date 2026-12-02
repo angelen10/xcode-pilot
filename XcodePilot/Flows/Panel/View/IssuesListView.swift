@@ -6,6 +6,7 @@ struct IssuesListView: View {
 
     // MARK: - Properties
     @ObservedObject var viewModel: PanelViewModel
+    let isActive: Bool
 
     // MARK: - Layout
     var body: some View {
@@ -26,7 +27,7 @@ struct IssuesListView: View {
                 Button(Localizations.Issues.copyAll, action: viewModel.copyIssues)
                     .controlSize(.small)
                     .disabled(viewModel.issues.isEmpty)
-                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                    .keyboardShortcut(isActive ? KeyboardShortcut("c", modifiers: [.command, .shift]) : nil)
             }
             .padding(.horizontal, Margin.x6)
             .padding(.vertical, Margin.x3)

@@ -24,9 +24,10 @@ extension StatusBarAppDelegateProxy: NSApplicationDelegate {
         guard AppInfo.isRunningTests == false else {
             return
         }
+        let coordinator = RootCoordinator()
         controller = StatusBarController(
-            viewModel: StatusBarViewModelFactory.build(),
-            coordinator: RootCoordinator(),
+            viewModel: StatusBarViewModelFactory.build(coordinator: coordinator),
+            coordinator: coordinator,
             appStateRepository: appStateRepository,
             timerScheduler: timerScheduler
         )

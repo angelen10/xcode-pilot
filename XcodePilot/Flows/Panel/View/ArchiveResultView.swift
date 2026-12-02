@@ -12,7 +12,7 @@ struct ArchiveResultView: View {
 
     // MARK: - Layout
     var body: some View {
-        VStack(alignment: .leading, spacing: Margin.x3) {
+        HStack(spacing: Margin.x3) {
             HStack(spacing: Margin.x2) {
                 Image(systemName: "archivebox")
                 Text(archive.name)
@@ -23,6 +23,9 @@ struct ArchiveResultView: View {
                 }
             }
             .font(.system(size: Constants.fontSize))
+            .lineLimit(1)
+            .help([archive.name, archive.versionDescription].joined(separator: " · "))
+            Spacer(minLength: .zero)
 
             HStack(spacing: Margin.x3) {
                 switch activity.action {
@@ -34,16 +37,22 @@ struct ArchiveResultView: View {
                         Button(Localizations.Archive.showExport, action: viewModel.revealExport)
                     }
                 default:
-                    Button(Localizations.Archive.showInOrganizer) {
-                        viewModel.showInOrganizer(archive)
-                    }
                     Button(Localizations.Archive.export) {
                         viewModel.export(archive)
                     }
                     .buttonStyle(.borderedProminent)
-                    Button(Localizations.Archive.reveal) {
-                        viewModel.reveal(archive)
+                    Menu {
+                        Button(Localizations.Archive.showInOrganizer) {
+                            viewModel.showInOrganizer(archive)
+                        }
+                        Button(Localizations.Archive.reveal) {
+                            viewModel.reveal(archive)
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
                     }
+                    .fixedSize()
+                    .accessibilityLabel(Localizations.Archive.reveal)
                 }
             }
             .controlSize(.small)

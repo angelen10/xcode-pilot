@@ -226,7 +226,7 @@ final class BuildProvider {
         guard preferences.notifiesOnFinish, appStateRepository.isPanelVisible.value == false, isAnnouncedByApp == false else {
             return
         }
-        var body = "\(activity.request.scheme) · \(activity.duration.readableDuration)"
+        var body = "\(activity.request.project.name) · \(activity.request.scheme) · \(activity.duration.readableDuration)"
         if let error = activity.issues.first(where: { $0.severity == .error }) {
             body += "\n" + error.message
         } else if let summary = activity.testSummary {

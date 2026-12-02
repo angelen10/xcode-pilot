@@ -3,7 +3,7 @@
 import SwiftUI
 
 /// Application controls and shortcuts to Xcode windows
-struct PanelFooterView: View {
+struct PanelTopBarView: View {
 
     // MARK: - Properties
     @ObservedObject var viewModel: PanelViewModel
@@ -14,12 +14,10 @@ struct PanelFooterView: View {
     var body: some View {
         HStack(spacing: Margin.x6) {
             SymbolButton(symbolName: "plus", help: Localizations.Project.addEntry, action: addEntry)
-            Spacer(minLength: Margin.x4)
-
             SymbolButton(symbolName: "square.grid.2x2", help: Localizations.Xcode.organizer) {
                 viewModel.show(.organizer)
             }
-            SymbolButton(symbolName: "iphone.and.ipad", help: Localizations.Xcode.devicesAndSimulators) {
+            SymbolButton(symbolName: "iphone", help: Localizations.Xcode.devicesAndSimulators) {
                 viewModel.show(.devicesAndSimulators)
             }
             SymbolButton(symbolName: "macwindow.on.rectangle", help: Localizations.Header.detach, action: viewModel.detach)
@@ -29,8 +27,12 @@ struct PanelFooterView: View {
         .buttonStyle(.borderless)
         .labelStyle(.titleAndIcon)
         .font(.system(size: Constants.fontSize))
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Margin.x6)
         .padding(.vertical, Margin.x4)
+        .overlay(alignment: .bottom) {
+            Divider()
+        }
     }
 
 }

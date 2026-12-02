@@ -57,6 +57,18 @@ final class StatusMenuBuilder {
     }
 
     private func addSelection(to menu: NSMenu) {
+        let entries = NSMenu()
+        for entry in viewModel.entries {
+            let project = entry.panel.projectProvider.project
+            let item = ClosureMenuItem(title: project?.name ?? Localizations.Menu.project) { [viewModel] in
+                viewModel.selectEntry(entry.id)
+            }
+            item.toolTip = project?.displayPath
+            item.state = entry.id == viewModel.activeEntryID ? .on : .off
+            entries.addItem(item)
+        }
+        menu.addItem(submenu(Localizations.Menu.activeProject, items: entries))
+
         let projects = NSMenu()
         for project in viewModel.recentProjects {
             let item = ClosureMenuItem(title: project.name, symbolName: project.symbolName) { [viewModel] in
@@ -109,7 +121,7 @@ final class StatusMenuBuilder {
         menu.addItem(ClosureMenuItem(title: Localizations.Xcode.organizer, symbolName: "square.grid.2x2") { [viewModel] in
             viewModel.show(.organizer)
         })
-        menu.addItem(ClosureMenuItem(title: Localizations.Xcode.devicesAndSimulators, symbolName: "iphone.and.ipad") { [viewModel] in
+        menu.addItem(ClosureMenuItem(title: Localizations.Xcode.devicesAndSimulators, symbolName: "iphone") { [viewModel] in
             viewModel.show(.devicesAndSimulators)
         })
     }

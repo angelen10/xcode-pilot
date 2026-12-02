@@ -7,25 +7,23 @@ struct RunStatusView: View {
 
     // MARK: - Properties
     let run: AppRun
-    let onStop: () -> Void
+    let iconColumnWidth: CGFloat
 
     // MARK: - Layout
     var body: some View {
-        HStack(spacing: Margin.x3) {
+        HStack(spacing: Margin.x4) {
             Image(systemName: symbolName)
                 .foregroundStyle(color)
+                .frame(width: iconColumnWidth)
             Text(run.stateDescription)
                 .font(.system(size: Constants.fontSize))
-                .lineLimit(Constants.lineLimit)
+                .lineLimit(1)
+                .help(run.stateDescription)
                 .textSelection(.enabled)
             Spacer(minLength: .zero)
             if run.isPreparing {
                 ProgressView()
                     .controlSize(.mini)
-            }
-            if run.isActive {
-                Button(Localizations.Action.stop, action: onStop)
-                    .controlSize(.small)
             }
         }
     }
@@ -59,5 +57,4 @@ struct RunStatusView: View {
 
 private enum Constants {
     static let fontSize: CGFloat = 11
-    static let lineLimit = 3
 }

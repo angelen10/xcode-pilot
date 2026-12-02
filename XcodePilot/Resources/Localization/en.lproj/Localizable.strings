@@ -238,7 +238,16 @@
 "panel.collapse" = "Collapse details";
 "panel.expand" = "Expand details";
 "project.addEntry" = "Add project";
+"project.menuBarEmoji" = "Menu Bar Emoji…";
+"project.defaultEmoji" = "Restore Default Icon";
 "project.removeEntry" = "Remove this entry";
 
+"panel.details" = "Project Details";
+"menu.indicator.launching" = "Launching";
+"menu.indicator.working" = "Working";
+"menu.indicator.running" = "Running";
+"menu.indicator.done" = "Done";
+"menu.indicator.failed" = "Failed";
+"menu.activeProject" = "Active Project";
 "toolbar.openDerivedData" = "Open DerivedData";
 "toolbar.openDirectoryFailed" = "Could not open %@ in Finder.";
