@@ -34,8 +34,6 @@ struct PanelHeaderView: View {
             SymbolButton(symbolName: "hammer", help: Localizations.Menu.openInXcode, isEnabled: viewModel.project != nil) {
                 viewModel.openInXcode()
             }
-            SymbolButton(symbolName: "macwindow.on.rectangle", help: Localizations.Header.detach, action: viewModel.detach)
-            SymbolButton(symbolName: "gearshape", help: Localizations.Header.settings, action: viewModel.openSettings)
         }
         .lineLimit(1)
         .font(.caption)

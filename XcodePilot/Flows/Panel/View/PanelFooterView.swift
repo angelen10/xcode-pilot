@@ -19,6 +19,8 @@ struct PanelFooterView: View {
             SymbolButton(symbolName: "iphone.and.ipad", help: Localizations.Xcode.devicesAndSimulators) {
                 viewModel.show(.devicesAndSimulators)
             }
+            SymbolButton(symbolName: "macwindow.on.rectangle", help: Localizations.Header.detach, action: viewModel.detach)
+            SymbolButton(symbolName: "gearshape", help: Localizations.Header.settings, action: viewModel.openSettings)
             SymbolButton(symbolName: "power", help: Localizations.Menu.quit, action: viewModel.quit)
         }
         .buttonStyle(.borderless)
