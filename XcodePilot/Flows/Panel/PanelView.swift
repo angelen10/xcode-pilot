@@ -8,6 +8,8 @@ struct PanelView: View {
     @ObservedObject var viewModel: PanelViewModel
     @ObservedObject var devicesViewModel: DevicesViewModel
 
+    @Binding var isExpanded: Bool
+
     // MARK: - Computed properties
     private var isAlertPresented: Binding<Bool> {
         Binding(
@@ -27,19 +29,27 @@ struct PanelView: View {
             ToolbarView(viewModel: viewModel)
             ActivityCardView(viewModel: viewModel)
 
-            Picker(String.empty, selection: $viewModel.selectedTab) {
-                ForEach(PanelViewModel.Tab.allCases) { tab in
-                    Text(tab.title)
-                        .tag(tab)
+            HStack(spacing: Margin.x2) {
+                Picker(String.empty, selection: $viewModel.selectedTab) {
+                    ForEach(PanelViewModel.Tab.allCases) { tab in
+                        Text(tab.title)
+                            .tag(tab)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                SymbolButton(
+                    symbolName: isExpanded ? "chevron.up" : "chevron.down",
+                    help: isExpanded ? Localizations.Panel.collapse : Localizations.Panel.expand
+                ) {
+                    isExpanded.toggle()
                 }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             .padding(.horizontal, Margin.x6)
             .padding(.top, Margin.x5)
             .padding(.bottom, Margin.x2)
 
-            Group {
+            if isExpanded {
                 switch viewModel.selectedTab {
                 case .issues:
                     IssuesListView(viewModel: viewModel)
@@ -51,7 +61,6 @@ struct PanelView: View {
                     DevicesView(viewModel: devicesViewModel)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             Divider()
             PanelFooterView(viewModel: viewModel)

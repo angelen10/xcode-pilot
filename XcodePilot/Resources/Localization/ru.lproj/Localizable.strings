@@ -234,3 +234,6 @@
 "error.xcodeNotFound" = "Xcode не установлен.";
 "error.menuItemNotFound" = "В меню Xcode не найден пункт Window → %@.";
 "error.launchFailed" = "Не удалось запустить %@: %@";
+
+"panel.collapse" = "Свернуть подробности";
+"panel.expand" = "Развернуть подробности";

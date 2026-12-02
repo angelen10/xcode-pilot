@@ -61,7 +61,10 @@ final class StatusBarController: NSObject {
         popover.behavior = .transient
         popover.delegate = self
         popover.contentSize = NSSize(width: CommonConstants.panelWidth, height: CommonConstants.panelHeight)
-        popover.contentViewController = NSHostingController(rootView: RootCoordinatorView(coordinator: coordinator))
+        let root = RootCoordinatorView(coordinator: coordinator) { [weak self] height in
+            self?.popover.contentSize.height = height
+        }
+        popover.contentViewController = NSHostingController(rootView: root)
     }
 
     private func bindPublishers() {
@@ -149,7 +152,13 @@ final class StatusBarController: NSObject {
     }
 
     private func makeWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: RootCoordinatorView(coordinator: coordinator)))
+        let root = RootCoordinatorView(coordinator: coordinator) { [weak self] height in
+            guard let window = self?.window, let content = window.contentView else {
+                return
+            }
+            window.setContentSize(NSSize(width: content.bounds.width, height: height))
+        }
+        let window = NSWindow(contentViewController: NSHostingController(rootView: root))
         window.title = CommonConstants.appName
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.isReleasedWhenClosed = false

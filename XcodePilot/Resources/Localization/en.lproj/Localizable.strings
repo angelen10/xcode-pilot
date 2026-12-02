@@ -234,3 +234,6 @@
 "error.xcodeNotFound" = "Xcode is not installed.";
 "error.menuItemNotFound" = "Couldn’t find Window → %@ in Xcode’s menu.";
 "error.launchFailed" = "Couldn’t launch %@: %@";
+
+"panel.collapse" = "Collapse details";
+"panel.expand" = "Expand details";
