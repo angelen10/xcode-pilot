@@ -29,6 +29,7 @@ protocol ProjectProviderProtocol: AnyObject {
 
     // MARK: - Methods
     func refreshRecentProjects()
+    func clearSelection()
     func select(_ project: ProjectRef)
     func remove(_ project: ProjectRef)
     func selectScheme(_ scheme: String)

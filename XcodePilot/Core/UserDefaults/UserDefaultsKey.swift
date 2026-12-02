@@ -3,6 +3,7 @@
 import Foundation
 
 enum UserDefaultsKey: String, CaseIterable {
+    case primaryRemoved = "xp.primaryRemoved"
     case panelEntries = "xp.panelEntries"
     case preferences = "xp.preferences"
     case recentProjects = "xp.recentProjects"

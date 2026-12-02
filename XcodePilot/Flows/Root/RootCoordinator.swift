@@ -15,6 +15,7 @@ final class RootCoordinator: IdentifiableObject {
     @Published var exportViewModel: ExportViewModel?
 
     @Published private(set) var additionalPanels: [PanelViewModel] = []
+    @Published private(set) var primaryRemoved = false
     private var entryIDs: [UUID] = []
     private let defaults = ServiceLocator.resolve(UserDefaultsServiceProtocol.self)
 
@@ -29,6 +30,7 @@ final class RootCoordinator: IdentifiableObject {
         panelViewModel = PanelViewModelFactory.build(with: navigation)
         devicesViewModel = DevicesViewModelFactory.build(with: navigation)
 
+        primaryRemoved = defaults.getModel(with: Bool.self, by: .primaryRemoved) ?? false
         entryIDs = defaults.getModel(with: [UUID].self, by: .panelEntries) ?? []
         additionalPanels = entryIDs.map { PanelViewModelFactory.buildEntry(id: $0, navigation: navigation) }
         bindPublishers()
@@ -43,12 +45,33 @@ final class RootCoordinator: IdentifiableObject {
             panelViewModel.alertMessage = Localizations.Project.OpenPanel.title
             return
         }
+        if primaryRemoved && additionalPanels.isEmpty {
+            panelViewModel.select(project)
+            primaryRemoved = false
+            defaults.saveModel(false, by: .primaryRemoved)
+            return
+        }
         let id = UUID()
         let panel = PanelViewModelFactory.buildEntry(id: id, navigation: navigation)
         panel.select(project)
         additionalPanels.append(panel)
         entryIDs.append(id)
         defaults.saveModel(entryIDs, by: .panelEntries)
+    }
+
+    func removeEntry(_ panel: PanelViewModel) {
+        guard panel.isBusy == false, panel.isAppRunning == false else {
+            return
+        }
+        if panel === panelViewModel {
+            panel.projectProvider.clearSelection()
+            primaryRemoved = true
+            defaults.saveModel(true, by: .primaryRemoved)
+        } else if let index = additionalPanels.firstIndex(where: { $0 === panel }) {
+            additionalPanels.remove(at: index)
+            entryIDs.remove(at: index)
+            defaults.saveModel(entryIDs, by: .panelEntries)
+        }
     }
 
     /// Called each time the panel comes on screen

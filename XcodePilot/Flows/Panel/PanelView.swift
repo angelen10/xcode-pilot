@@ -9,6 +9,7 @@ struct PanelView: View {
     @ObservedObject var devicesViewModel: DevicesViewModel
 
     @Binding var isExpanded: Bool
+    let removeEntry: () -> Void
 
     // MARK: - Computed properties
     private var isAlertPresented: Binding<Bool> {
@@ -62,6 +63,14 @@ struct PanelView: View {
                 }
             }
 
+            SymbolButton(
+                symbolName: "minus.circle",
+                help: Localizations.Project.removeEntry,
+                isEnabled: viewModel.isBusy == false && viewModel.isAppRunning == false,
+                action: removeEntry
+            )
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.horizontal, Margin.x6)
             Divider()
         }
         .toolbar(.hidden)

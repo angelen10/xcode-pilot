@@ -12,14 +12,22 @@ struct RootCoordinatorView: View {
     @State private var compactHeight: CGFloat = .zero
 
     private var panelHeight: CGFloat {
-        if coordinator.additionalPanels.isEmpty == false || isExpanded || coordinator.settingsViewModel != nil {
+        if coordinator.additionalPanels.isEmpty == false || (isExpanded && coordinator.primaryRemoved == false)
+            || coordinator.settingsViewModel != nil {
             return CommonConstants.panelHeight
         }
         return compactHeight == .zero ? CommonConstants.panelHeight : compactHeight
     }
 
     private var primaryPanel: some View {
-        PanelView(viewModel: coordinator.panelViewModel, devicesViewModel: coordinator.devicesViewModel, isExpanded: $isExpanded)
+        Group {
+            if coordinator.primaryRemoved == false {
+                PanelView(viewModel: coordinator.panelViewModel, devicesViewModel: coordinator.devicesViewModel, isExpanded: $isExpanded) {
+                    coordinator.removeEntry(coordinator.panelViewModel)
+                }
+                .frame(height: coordinator.additionalPanels.isEmpty == false && isExpanded ? CommonConstants.panelHeight : nil)
+            }
+        }
     }
 
     // MARK: - Layout
@@ -31,18 +39,20 @@ struct RootCoordinatorView: View {
                 } else {
                     ScrollView {
                         VStack(spacing: .zero) {
-                            primaryPanel.frame(height: isExpanded ? CommonConstants.panelHeight : nil)
+                            primaryPanel
                             ForEach(coordinator.additionalPanels) { panel in
-                                AdditionalPanel(viewModel: panel, devicesViewModel: coordinator.devicesViewModel)
+                                AdditionalPanel(viewModel: panel, devicesViewModel: coordinator.devicesViewModel) {
+                                    coordinator.removeEntry(panel)
+                                }
                             }
                         }
                     }
                 }
                 PanelFooterView(viewModel: coordinator.panelViewModel, addEntry: coordinator.addEntry)
             }
-            .fixedSize(horizontal: false, vertical: coordinator.additionalPanels.isEmpty && isExpanded == false)
+            .fixedSize(horizontal: false, vertical: coordinator.additionalPanels.isEmpty && (isExpanded == false || coordinator.primaryRemoved))
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                if coordinator.additionalPanels.isEmpty && isExpanded == false {
+                if coordinator.additionalPanels.isEmpty && (isExpanded == false || coordinator.primaryRemoved) {
                     compactHeight = height
                 }
             }
@@ -69,10 +79,11 @@ struct RootCoordinatorView: View {
 private struct AdditionalPanel: View {
     let viewModel: PanelViewModel
     let devicesViewModel: DevicesViewModel
+    let removeEntry: () -> Void
     @State private var isExpanded = false
 
     var body: some View {
-        PanelView(viewModel: viewModel, devicesViewModel: devicesViewModel, isExpanded: $isExpanded)
+        PanelView(viewModel: viewModel, devicesViewModel: devicesViewModel, isExpanded: $isExpanded, removeEntry: removeEntry)
             .frame(height: isExpanded ? CommonConstants.panelHeight : nil)
     }
 }

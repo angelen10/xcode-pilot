@@ -238,3 +238,4 @@
 "panel.collapse" = "Collapse details";
 "panel.expand" = "Expand details";
 "project.addEntry" = "Add project";
+"project.removeEntry" = "Remove this entry";

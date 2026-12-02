@@ -201,6 +201,22 @@ extension ProjectProvider: ProjectProviderProtocol {
         }
     }
 
+    func clearSelection() {
+        infoTask?.cancel()
+        destinationsTask?.cancel()
+        project = nil
+        info = nil
+        scheme = nil
+        configuration = nil
+        destinations = []
+        destination = nil
+        isLoadingInfo = false
+        isLoadingDestinations = false
+        errorMessage = nil
+        userDefaultsService.removeKeys([.currentProject])
+        subject.send()
+    }
+
     func select(_ project: ProjectRef) {
         infoTask?.cancel()
         destinationsTask?.cancel()
