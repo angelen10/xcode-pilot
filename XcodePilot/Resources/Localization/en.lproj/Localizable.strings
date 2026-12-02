@@ -239,3 +239,6 @@
 "panel.expand" = "Expand details";
 "project.addEntry" = "Add project";
 "project.removeEntry" = "Remove this entry";
+
+"toolbar.openDerivedData" = "Open DerivedData";
+"toolbar.openDirectoryFailed" = "Could not open %@ in Finder.";

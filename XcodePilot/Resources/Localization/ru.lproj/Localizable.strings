@@ -239,3 +239,6 @@
 "panel.expand" = "Развернуть подробности";
 "project.addEntry" = "Добавить проект";
 "project.removeEntry" = "Удалить эту запись";
+
+"toolbar.openDerivedData" = "Открыть DerivedData";
+"toolbar.openDirectoryFailed" = "Не удалось открыть %@ в Finder.";

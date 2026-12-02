@@ -50,10 +50,11 @@ extension ProviderLocator {
         return projectServices(shared: shared, defaults: ServiceLocator.resolve(UserDefaultsServiceProtocol.self))
     }
 
-    static func projectServices(shared: ServiceResolver, defaults: UserDefaultsServiceProtocol) -> Resolver {
+    static func projectServices(shared: ServiceResolver, defaults: UserDefaultsServiceProtocol, entryID: UUID? = nil) -> Resolver {
         shared
             .register(ProjectProviderProtocol.self) { resolver in
                 ProjectProvider(
+                    entryID: entryID,
                     xcodeBuildService: ServiceLocator.resolve(XcodeBuildServiceProtocol.self),
                     xcodeAppService: ServiceLocator.resolve(XcodeAppServiceProtocol.self),
                     userDefaultsService: defaults,

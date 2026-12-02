@@ -10,7 +10,7 @@ enum PanelViewModelFactory {
         let suite = UserDefaults(suiteName: "xp.entry." + id.uuidString) ?? .standard
         let preferences = ProviderLocator.resolve(PreferencesProviderProtocol.self)
         let shared = ServiceResolver().register(PreferencesProviderProtocol.self, instance: preferences)
-        let services = ProviderLocator.projectServices(shared: shared, defaults: UserDefaultsService(with: suite))
+        let services = ProviderLocator.projectServices(shared: shared, defaults: UserDefaultsService(with: suite), entryID: id)
         return PanelViewModel(
             navigation: navigation,
             projectProvider: services.resolve(ProjectProviderProtocol.self),

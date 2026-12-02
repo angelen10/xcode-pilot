@@ -68,22 +68,28 @@ struct ToolbarView: View {
                 Label(BuildAction.test.title, systemImage: "checkmark.diamond")
             }
             .keyboardShortcut("u")
+            .disabled(viewModel.canStart == false)
+            Button(action: viewModel.openDerivedData) {
+                Label(Localizations.Toolbar.openDerivedData, systemImage: "folder")
+            }
+            .disabled(viewModel.projectProvider.request == nil)
             Button {
                 viewModel.start(.clean)
             } label: {
                 Label(BuildAction.clean.title, systemImage: "trash")
             }
             .keyboardShortcut("k", modifiers: [.command, .shift])
+            .disabled(viewModel.canStart == false)
             Button {
                 viewModel.start(.archive)
             } label: {
                 Label(BuildAction.archive.title, systemImage: "archivebox")
             }
+            .disabled(viewModel.canStart == false)
         }
         .buttonStyle(.borderless)
         .labelStyle(.titleAndIcon)
         .font(.caption)
-        .disabled(viewModel.canStart == false)
     }
 
     private var schemeMenu: some View {

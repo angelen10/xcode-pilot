@@ -16,6 +16,7 @@ enum XcodeBuildArguments {
 
     static func buildSettings(_ request: BuildRequest) -> Command {
         var arguments = ["-showBuildSettings", "-json"] + request.project.xcodebuildArguments + ["-scheme", request.scheme]
+        arguments += ["-derivedDataPath", request.derivedDataDirectory.path]
         if let configuration = request.configuration {
             arguments += ["-configuration", configuration]
         }
@@ -38,6 +39,7 @@ enum XcodeBuildArguments {
         }
         arguments += request.project.xcodebuildArguments
         arguments += ["-scheme", request.scheme]
+        arguments += ["-derivedDataPath", request.derivedDataDirectory.path]
         if let configuration = request.configuration {
             arguments += ["-configuration", configuration]
         }

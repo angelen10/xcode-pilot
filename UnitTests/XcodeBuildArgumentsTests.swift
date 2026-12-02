@@ -13,6 +13,7 @@ final class XcodeBuildArgumentsTests: XCTestCase {
         XCTAssertEqual(command.tool, "xcodebuild")
         XCTAssertEqual(command.arguments, [
             "build", "-project", "/tmp/App/App.xcodeproj", "-scheme", "App",
+            "-derivedDataPath", TestData.request.derivedDataDirectory.path,
             "-destination", "id=8E1492DC-A05C-4D48-B31A-097101291DEB",
             "-resultBundlePath", "/tmp/r.xcresult"
         ])

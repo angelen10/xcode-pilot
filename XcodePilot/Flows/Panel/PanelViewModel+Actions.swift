@@ -6,6 +6,20 @@ import Foundation
 extension PanelViewModel {
 
     // MARK: - Project
+    func openDerivedData() {
+        guard let directory = projectProvider.request?.derivedDataDirectory else {
+            return
+        }
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            if NSWorkspace.shared.open(directory) == false {
+                alertMessage = Localizations.Toolbar.openDirectoryFailed(directory.path)
+            }
+        } catch {
+            alertMessage = error.localizedDescription
+        }
+    }
+
     func openProject() {
         guard let url = ProjectOpenPanel.run() else {
             return

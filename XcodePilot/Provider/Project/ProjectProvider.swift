@@ -32,12 +32,16 @@ final class ProjectProvider {
     private var destinationsTask: Task<Void, Never>?
 
     // MARK: - Init/Deinit
+    private let entryID: UUID?
+
     init(
+        entryID: UUID? = nil,
         xcodeBuildService: XcodeBuildServiceProtocol,
         xcodeAppService: XcodeAppServiceProtocol,
         userDefaultsService: UserDefaultsServiceProtocol,
         preferencesProvider: PreferencesProviderProtocol
     ) {
+        self.entryID = entryID
         self.xcodeBuildService = xcodeBuildService
         self.xcodeAppService = xcodeAppService
         self.userDefaultsService = userDefaultsService
@@ -186,7 +190,8 @@ extension ProjectProvider: ProjectProviderProtocol {
             configuration: configuration,
             destination: destination,
             allowProvisioningUpdates: preferences.allowsProvisioningUpdates,
-            skipMacroValidation: preferences.skipsMacroValidation
+            skipMacroValidation: preferences.skipsMacroValidation,
+            entryID: entryID
         )
     }
 
