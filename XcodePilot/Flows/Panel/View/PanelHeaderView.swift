@@ -13,6 +13,15 @@ struct PanelHeaderView: View {
         HStack(spacing: Margin.x2) {
             projectMenu
 
+            if let directory = viewModel.repositoryRoot ?? viewModel.project?.directory {
+                Label(directory.lastPathComponent, systemImage: "folder")
+                    .help(directory.path)
+                if let branch = viewModel.branch {
+                    Label(branch, systemImage: "arrow.triangle.branch")
+                        .help(branch)
+                }
+            }
+
             Spacer(minLength: Margin.x4)
 
             if viewModel.isLoadingProject {
@@ -27,6 +36,11 @@ struct PanelHeaderView: View {
             }
             SymbolButton(symbolName: "macwindow.on.rectangle", help: Localizations.Header.detach, action: viewModel.detach)
             SymbolButton(symbolName: "gearshape", help: Localizations.Header.settings, action: viewModel.openSettings)
+        }
+        .lineLimit(1)
+        .font(.caption)
+        .task(id: viewModel.project) {
+            await viewModel.refreshRepository(for: viewModel.project)
         }
         .padding(.horizontal, Margin.x6)
         .padding(.vertical, Margin.x4)

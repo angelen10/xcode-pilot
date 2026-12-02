@@ -51,6 +51,38 @@ final class PanelViewModel: IdentifiableObject {
         }
     }
     @Published var alertMessage: String?
+    @Published private(set) var repositoryRoot: URL?
+    @Published private(set) var branch: String?
+
+    func refreshRepository(for selection: ProjectRef?) async {
+        repositoryRoot = nil
+        branch = nil
+        guard let selection else {
+            return
+        }
+        let process = ServiceLocator.resolve(ProcessServiceProtocol.self)
+        func git(_ arguments: [String]) async -> String? {
+            let result = await process.run(Command("/usr/bin/git", arguments, in: selection.directory))
+            return result.succeeded ? result.output.trimmingCharacters(in: .newlines) : nil
+        }
+        while Task.isCancelled == false {
+            let root = await git(["rev-parse", "--show-toplevel"])
+            var name: String?
+            if root != nil {
+                name = await git(["symbolic-ref", "--quiet", "--short", "HEAD"])
+                if name == nil {
+                    name = await git(["rev-parse", "--short", "HEAD"])
+                }
+            }
+            guard Task.isCancelled == false, project == selection else {
+                return
+            }
+            repositoryRoot = root.map { URL(fileURLWithPath: $0) }
+            branch = name
+            try? await Task.sleep(for: .seconds(5))
+        }
+    }
+
     @Published private(set) var project: ProjectRef?
     @Published private(set) var recentProjects: [ProjectRef] = []
     @Published private(set) var xcodeRecentProjects: [ProjectRef] = []
