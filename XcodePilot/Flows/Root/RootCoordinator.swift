@@ -14,6 +14,10 @@ final class RootCoordinator: IdentifiableObject {
     @Published var settingsViewModel: SettingsViewModel?
     @Published var exportViewModel: ExportViewModel?
 
+    @Published private(set) var additionalPanels: [PanelViewModel] = []
+    private var entryIDs: [UUID] = []
+    private let defaults = ServiceLocator.resolve(UserDefaultsServiceProtocol.self)
+
     // MARK: - Properties
     /// Whether the panel lives in its own window rather than in the menu bar popover
     @Published private(set) var isDetached = false
@@ -25,13 +29,32 @@ final class RootCoordinator: IdentifiableObject {
         panelViewModel = PanelViewModelFactory.build(with: navigation)
         devicesViewModel = DevicesViewModelFactory.build(with: navigation)
 
+        entryIDs = defaults.getModel(with: [UUID].self, by: .panelEntries) ?? []
+        additionalPanels = entryIDs.map { PanelViewModelFactory.buildEntry(id: $0, navigation: navigation) }
         bindPublishers()
     }
 
     // MARK: - Internal methods
+    func addEntry() {
+        guard let url = ProjectOpenPanel.run() else {
+            return
+        }
+        guard let project = ProjectRef.resolve(url) else {
+            panelViewModel.alertMessage = Localizations.Project.OpenPanel.title
+            return
+        }
+        let id = UUID()
+        let panel = PanelViewModelFactory.buildEntry(id: id, navigation: navigation)
+        panel.select(project)
+        additionalPanels.append(panel)
+        entryIDs.append(id)
+        defaults.saveModel(entryIDs, by: .panelEntries)
+    }
+
     /// Called each time the panel comes on screen
     func panelWillAppear() {
         panelViewModel.appear()
+        additionalPanels.forEach { $0.appear() }
         devicesViewModel.appear()
     }
 
@@ -52,8 +75,8 @@ final class RootCoordinator: IdentifiableObject {
                     settingsViewModel = nil
                 case .settings:
                     settingsViewModel = SettingsViewModelFactory.build(with: navigation)
-                case .export(let archive):
-                    exportViewModel = ExportViewModelFactory.build(archive: archive, navigation: navigation)
+                case .export(let archive, let provider):
+                    exportViewModel = ExportViewModelFactory.build(archive: archive, buildProvider: provider, navigation: navigation)
                 case .dismissExport:
                     exportViewModel = nil
                 case .detach:
@@ -72,7 +95,7 @@ extension RootCoordinator {
     enum NavigationEvent {
         case main
         case settings
-        case export(archive: ArchiveInfo)
+        case export(archive: ArchiveInfo, provider: BuildProviderProtocol)
         case dismissExport
         case detach
         case attach

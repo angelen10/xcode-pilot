@@ -9,10 +9,9 @@ enum ExportViewModelFactory {
     @MainActor
     static func build(
         archive: ArchiveInfo,
+        buildProvider: BuildProviderProtocol,
         navigation: CurrentValueSubject<RootCoordinator.NavigationEvent?, Never>
     ) -> ExportViewModel {
-        @Dependency
-        var buildProvider: BuildProviderProtocol
         @Dependency
         var preferencesProvider: PreferencesProviderProtocol
 

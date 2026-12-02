@@ -8,9 +8,12 @@ struct PanelFooterView: View {
     // MARK: - Properties
     @ObservedObject var viewModel: PanelViewModel
 
+    let addEntry: () -> Void
+
     // MARK: - Layout
     var body: some View {
         HStack(spacing: Margin.x6) {
+            SymbolButton(symbolName: "plus", help: Localizations.Project.addEntry, action: addEntry)
             Spacer(minLength: Margin.x4)
 
             SymbolButton(symbolName: "square.grid.2x2", help: Localizations.Xcode.organizer) {

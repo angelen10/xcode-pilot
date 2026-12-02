@@ -12,21 +12,40 @@ struct RootCoordinatorView: View {
     @State private var compactHeight: CGFloat = .zero
 
     private var panelHeight: CGFloat {
-        isExpanded || coordinator.settingsViewModel != nil || compactHeight == .zero ? CommonConstants.panelHeight : compactHeight
+        if coordinator.additionalPanels.isEmpty == false || isExpanded || coordinator.settingsViewModel != nil {
+            return CommonConstants.panelHeight
+        }
+        return compactHeight == .zero ? CommonConstants.panelHeight : compactHeight
+    }
+
+    private var primaryPanel: some View {
+        PanelView(viewModel: coordinator.panelViewModel, devicesViewModel: coordinator.devicesViewModel, isExpanded: $isExpanded)
     }
 
     // MARK: - Layout
     var body: some View {
         NavigationStack {
-            PanelView(viewModel: coordinator.panelViewModel, devicesViewModel: coordinator.devicesViewModel, isExpanded: $isExpanded)
-                .fixedSize(horizontal: false, vertical: isExpanded == false)
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.height
-                } action: { height in
-                    if isExpanded == false {
-                        compactHeight = height
+            VStack(spacing: .zero) {
+                if coordinator.additionalPanels.isEmpty {
+                    primaryPanel
+                } else {
+                    ScrollView {
+                        VStack(spacing: .zero) {
+                            primaryPanel.frame(height: isExpanded ? CommonConstants.panelHeight : nil)
+                            ForEach(coordinator.additionalPanels) { panel in
+                                AdditionalPanel(viewModel: panel, devicesViewModel: coordinator.devicesViewModel)
+                            }
+                        }
                     }
                 }
+                PanelFooterView(viewModel: coordinator.panelViewModel, addEntry: coordinator.addEntry)
+            }
+            .fixedSize(horizontal: false, vertical: coordinator.additionalPanels.isEmpty && isExpanded == false)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                if coordinator.additionalPanels.isEmpty && isExpanded == false {
+                    compactHeight = height
+                }
+            }
                 .navigation(model: $coordinator.settingsViewModel, mode: .push()) {
                     SettingsView(viewModel: $0)
                 }
@@ -45,4 +64,15 @@ struct RootCoordinatorView: View {
         }
     }
 
+}
+
+private struct AdditionalPanel: View {
+    let viewModel: PanelViewModel
+    let devicesViewModel: DevicesViewModel
+    @State private var isExpanded = false
+
+    var body: some View {
+        PanelView(viewModel: viewModel, devicesViewModel: devicesViewModel, isExpanded: $isExpanded)
+            .frame(height: isExpanded ? CommonConstants.panelHeight : nil)
+    }
 }

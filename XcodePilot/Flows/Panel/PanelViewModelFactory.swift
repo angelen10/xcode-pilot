@@ -5,6 +5,22 @@ import Foundation
 
 enum PanelViewModelFactory {
 
+    @MainActor
+    static func buildEntry(id: UUID, navigation: CurrentValueSubject<RootCoordinator.NavigationEvent?, Never>) -> PanelViewModel {
+        let suite = UserDefaults(suiteName: "xp.entry." + id.uuidString) ?? .standard
+        let preferences = ProviderLocator.resolve(PreferencesProviderProtocol.self)
+        let shared = ServiceResolver().register(PreferencesProviderProtocol.self, instance: preferences)
+        let services = ProviderLocator.projectServices(shared: shared, defaults: UserDefaultsService(with: suite))
+        return PanelViewModel(
+            navigation: navigation,
+            projectProvider: services.resolve(ProjectProviderProtocol.self),
+            buildProvider: services.resolve(BuildProviderProtocol.self),
+            runProvider: services.resolve(RunProviderProtocol.self),
+            preferencesProvider: preferences,
+            xcodeProvider: ProviderLocator.resolve(XcodeProviderProtocol.self)
+        )
+    }
+
     // MARK: - Public methods
     @MainActor
     static func build(with navigation: CurrentValueSubject<RootCoordinator.NavigationEvent?, Never>) -> PanelViewModel {

@@ -63,7 +63,6 @@ struct PanelView: View {
             }
 
             Divider()
-            PanelFooterView(viewModel: viewModel)
         }
         .toolbar(.hidden)
         .alert(viewModel.alertMessage ?? String.empty, isPresented: isAlertPresented) {

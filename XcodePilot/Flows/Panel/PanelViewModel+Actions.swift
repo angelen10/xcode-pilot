@@ -176,7 +176,7 @@ extension PanelViewModel {
     }
 
     func export(_ archive: ArchiveInfo) {
-        navigation.send(.export(archive: archive))
+        navigation.send(.export(archive: archive, provider: buildProvider))
     }
 
     func revealExport() {

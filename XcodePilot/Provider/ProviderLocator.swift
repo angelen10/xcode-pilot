@@ -14,13 +14,13 @@ public enum ProviderLocator: ServiceLocatorProtocol {
 
 }
 
-private extension ProviderLocator {
+extension ProviderLocator {
 
     static func makeLocator() -> Resolver {
         guard NSClassFromString("Dummy") == nil else {
             return ServiceResolver()
         }
-        return ServiceResolver()
+        let shared = ServiceResolver()
             .register(PreferencesProviderProtocol.self) { _ in
                 PreferencesProvider(
                     userDefaultsService: ServiceLocator.resolve(UserDefaultsServiceProtocol.self),
@@ -47,11 +47,16 @@ private extension ProviderLocator {
                     xcodeAppService: ServiceLocator.resolve(XcodeAppServiceProtocol.self)
                 )
             }
+        return projectServices(shared: shared, defaults: ServiceLocator.resolve(UserDefaultsServiceProtocol.self))
+    }
+
+    static func projectServices(shared: ServiceResolver, defaults: UserDefaultsServiceProtocol) -> Resolver {
+        shared
             .register(ProjectProviderProtocol.self) { resolver in
                 ProjectProvider(
                     xcodeBuildService: ServiceLocator.resolve(XcodeBuildServiceProtocol.self),
                     xcodeAppService: ServiceLocator.resolve(XcodeAppServiceProtocol.self),
-                    userDefaultsService: ServiceLocator.resolve(UserDefaultsServiceProtocol.self),
+                    userDefaultsService: defaults,
                     preferencesProvider: resolver.resolve(PreferencesProviderProtocol.self)
                 )
             }
@@ -67,7 +72,7 @@ private extension ProviderLocator {
             .register(BuildProviderProtocol.self) { resolver in
                 BuildProvider(
                     xcodeBuildService: ServiceLocator.resolve(XcodeBuildServiceProtocol.self),
-                    userDefaultsService: ServiceLocator.resolve(UserDefaultsServiceProtocol.self),
+                    userDefaultsService: defaults,
                     userNotificationsService: ServiceLocator.resolve(UserNotificationsServiceProtocol.self),
                     soundService: ServiceLocator.resolve(SoundServiceProtocol.self),
                     runProvider: resolver.resolve(RunProviderProtocol.self),
