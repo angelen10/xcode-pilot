@@ -11,6 +11,7 @@ final class XcodeBuildArgumentsTests: XCTestCase {
         let command = XcodeBuildArguments.action(.build, TestData.request, resultBundle: resultBundle, archivePath: nil)
 
         XCTAssertEqual(command.tool, "xcodebuild")
+        XCTAssertEqual(TestData.request.derivedDataDirectory.lastPathComponent, "XcodePilot-" + TestData.entryID.uuidString)
         XCTAssertEqual(command.arguments, [
             "build", "-project", "/tmp/App/App.xcodeproj", "-scheme", "App",
             "-derivedDataPath", TestData.request.derivedDataDirectory.path,
@@ -21,7 +22,13 @@ final class XcodeBuildArgumentsTests: XCTestCase {
     }
 
     func testArchiveUsesGenericDestinationAndProvisioning() {
-        var request = BuildRequest(project: TestData.project, scheme: "App", configuration: "Release", destination: TestData.simulator)
+        var request = BuildRequest(
+            project: TestData.project,
+            scheme: "App",
+            configuration: "Release",
+            destination: TestData.simulator,
+            entryID: TestData.entryID
+        )
         request.skipMacroValidation = true
         let archivePath = URL(fileURLWithPath: "/tmp/App.xcarchive")
         let command = XcodeBuildArguments.action(.archive, request, resultBundle: nil, archivePath: archivePath)

@@ -14,12 +14,12 @@ struct BuildRequest: Hashable {
     var allowProvisioningUpdates = true
     var skipMacroValidation = false
 
-    var entryID: UUID?
+    let entryID: UUID
 
     // MARK: - Computed properties
     var derivedDataDirectory: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Developer/Xcode/DerivedData/XcodePilot-" + (entryID?.uuidString ?? "primary"))
+            .appendingPathComponent("Library/Developer/Xcode/DerivedData/XcodePilot-" + entryID.uuidString)
     }
 
     /// Key the duration of previous runs is remembered under, to estimate the progress of the next one

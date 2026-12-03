@@ -47,10 +47,14 @@ extension ProviderLocator {
                     xcodeAppService: ServiceLocator.resolve(XcodeAppServiceProtocol.self)
                 )
             }
-        return projectServices(shared: shared, defaults: ServiceLocator.resolve(UserDefaultsServiceProtocol.self))
+        // Keep the existing defaults store for the original entry so its project and selections survive the upgrade.
+        let defaults = ServiceLocator.resolve(UserDefaultsServiceProtocol.self)
+        let entryID = defaults.getModel(with: UUID.self, by: .primaryEntryID) ?? UUID()
+        defaults.saveModel(entryID, by: .primaryEntryID)
+        return projectServices(shared: shared, defaults: defaults, entryID: entryID)
     }
 
-    static func projectServices(shared: ServiceResolver, defaults: UserDefaultsServiceProtocol, entryID: UUID? = nil) -> Resolver {
+    static func projectServices(shared: ServiceResolver, defaults: UserDefaultsServiceProtocol, entryID: UUID) -> Resolver {
         shared
             .register(ProjectProviderProtocol.self) { resolver in
                 ProjectProvider(

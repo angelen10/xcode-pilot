@@ -4,6 +4,7 @@ import Foundation
 
 enum UserDefaultsKey: String, CaseIterable {
     case primaryRemoved = "xp.primaryRemoved"
+    case primaryEntryID = "xp.primaryEntryID"
     case panelEntries = "xp.panelEntries"
     case activePanelEntry = "xp.activePanelEntry"
     case panelEntryOrder = "xp.panelEntryOrder"

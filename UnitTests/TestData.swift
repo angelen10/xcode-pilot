@@ -17,7 +17,8 @@ enum TestData {
         os: "26.5"
     )
 
-    static let request = BuildRequest(project: project, scheme: "App", configuration: nil, destination: simulator)
+    static let entryID = UUID()
+    static let request = BuildRequest(project: project, scheme: "App", configuration: nil, destination: simulator, entryID: entryID)
 
     // MARK: - Static methods
     static func json(_ text: String) -> Data {

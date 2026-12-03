@@ -30,12 +30,11 @@ final class ProjectProvider {
     private var pickedDestinations: [Destination]
     private var infoTask: Task<Void, Never>?
     private var destinationsTask: Task<Void, Never>?
+    private let entryID: UUID
 
     // MARK: - Init/Deinit
-    private let entryID: UUID?
-
     init(
-        entryID: UUID? = nil,
+        entryID: UUID,
         xcodeBuildService: XcodeBuildServiceProtocol,
         xcodeAppService: XcodeAppServiceProtocol,
         userDefaultsService: UserDefaultsServiceProtocol,
