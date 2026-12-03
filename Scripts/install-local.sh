@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 cd ..
 
 derived_data="$HOME/Library/Developer/Xcode/DerivedData/XcodePilot-local"
-install_path="$HOME/Applications/XcodePilot.app"
+install_path="/Applications/XcodePilot.app"
 
 xcodebuild -project XcodePilot.xcodeproj -scheme XcodePilot -configuration Debug \
     -destination 'platform=macOS,arch=arm64' -derivedDataPath "$derived_data" \
