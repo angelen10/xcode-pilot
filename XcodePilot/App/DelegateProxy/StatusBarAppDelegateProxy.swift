@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Evgeniy Ivon. All rights reserved.
 
 import AppKit
+import Combine
 
 /// Puts the app into the menu bar
 final class StatusBarAppDelegateProxy: NSObject {
@@ -10,9 +11,23 @@ final class StatusBarAppDelegateProxy: NSObject {
     @Dependency private var timerScheduler: TimerSchedulerProtocol
     @Dependency private var buildProvider: BuildProviderProtocol
     @Dependency private var runProvider: RunProviderProtocol
+    @Dependency private var preferencesProvider: PreferencesProviderProtocol
 
     // MARK: - Properties
     private var controller: StatusBarController?
+    private var iconSubscription: AnyCancellable?
+
+    private func applyIcon(_ icon: ApplicationIcon, updatesFinder: Bool) {
+        let image = icon.asset?.nsImage
+        NSApp.applicationIconImage = image
+        let bundlePath = Bundle.main.bundleURL.resolvingSymlinksInPath().path
+        guard updatesFinder, bundlePath == "/Applications/XcodePilot.app" else {
+            return
+        }
+        if NSWorkspace.shared.setIcon(image, forFile: bundlePath, options: []) == false {
+            NSLog("Could not update the Finder icon for %@", bundlePath)
+        }
+    }
 
 }
 
@@ -25,6 +40,16 @@ extension StatusBarAppDelegateProxy: NSApplicationDelegate {
             return
         }
         let coordinator = RootCoordinator()
+        let initialIcon = preferencesProvider.preferences.applicationIcon
+        applyIcon(initialIcon, updatesFinder: initialIcon != .original)
+        iconSubscription = preferencesProvider.publisher
+            .map(\.applicationIcon)
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] icon in
+                self?.applyIcon(icon, updatesFinder: true)
+            }
         controller = StatusBarController(
             viewModel: StatusBarViewModelFactory.build(coordinator: coordinator),
             coordinator: coordinator,

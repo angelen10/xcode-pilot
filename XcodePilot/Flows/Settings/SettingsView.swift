@@ -14,6 +14,7 @@ struct SettingsView: View {
             Divider()
             Form {
                 general
+                SettingsAppearanceSection(selection: binding(\.applicationIcon))
                 menuBar
                 build
                 SettingsHotKeysSection(viewModel: viewModel)

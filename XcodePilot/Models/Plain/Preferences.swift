@@ -20,6 +20,7 @@ struct Preferences: Codable, Equatable {
     /// Seconds the "succeeded" badge stays in the menu bar, zero keeps it until the next action
     var successBadgeDuration: TimeInterval = 30
     var editor: EditorChoice = .xcode
+    var applicationIcon: ApplicationIcon = .original
     /// Where exported archives go, `nil` is the Desktop
     var exportDirectory: String?
 
@@ -45,6 +46,8 @@ struct Preferences: Codable, Equatable {
         successBadgeDuration = try container.decodeIfPresent(TimeInterval.self, forKey: .successBadgeDuration)
             ?? defaults.successBadgeDuration
         editor = try container.decodeIfPresent(EditorChoice.self, forKey: .editor) ?? defaults.editor
+        let iconName = try container.decodeIfPresent(String.self, forKey: .applicationIcon)
+        applicationIcon = iconName.flatMap(ApplicationIcon.init(rawValue:)) ?? defaults.applicationIcon
         exportDirectory = try container.decodeIfPresent(String.self, forKey: .exportDirectory)
     }
 

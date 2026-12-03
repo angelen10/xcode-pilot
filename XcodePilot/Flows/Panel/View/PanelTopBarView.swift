@@ -8,6 +8,7 @@ struct PanelTopBarView: View {
 
     // MARK: - Properties
     @ObservedObject var viewModel: PanelViewModel
+    @State private var applicationIcon: ApplicationIcon = .original
 
     let isDetached: Bool
     let keepsWindowOnTop: Bool
@@ -46,17 +47,14 @@ struct PanelTopBarView: View {
         .overlay(alignment: .bottom) {
             Divider()
         }
+        .onReceive(viewModel.preferencesProvider.publisher.map(\.applicationIcon).removeDuplicates()) {
+            applicationIcon = $0
+        }
     }
 
     private var appTitle: some View {
         HStack(spacing: Margin.x2) {
-            if let icon = NSApp.applicationIconImage {
-                Image(nsImage: icon)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Margin.x7, height: Margin.x7)
-                    .accessibilityHidden(true)
-            }
+            CompactApplicationIconView(icon: applicationIcon, size: Margin.x9)
             Text(CommonConstants.appName)
                 .lineLimit(1)
                 .truncationMode(.middle)

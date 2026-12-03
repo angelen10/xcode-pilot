@@ -253,5 +253,15 @@
 "menu.indicator.done" = "Готово";
 "menu.indicator.failed" = "Ошибка";
 "menu.activeProject" = "Активный проект";
+"settings.appearance.title" = "Внешний вид";
+"settings.appearance.icon" = "Значок приложения";
+"settings.appearance.choose" = "Выберите значок приложения";
+"settings.appearance.original" = "По умолчанию";
+"settings.appearance.restore" = "Восстановить исходный";
+"settings.appearance.flightPaths" = "Маршруты";
+"settings.appearance.buildHammer" = "Молоток";
+"settings.appearance.parallelProgress" = "Параллельный прогресс";
+"settings.appearance.terminalRunway" = "Терминал";
+"settings.appearance.paperPlane" = "Бумажный самолёт";
 "toolbar.openDerivedData" = "Открыть DerivedData";
 "toolbar.openDirectoryFailed" = "Не удалось открыть %@ в Finder.";

@@ -253,5 +253,15 @@
 "menu.indicator.done" = "Done";
 "menu.indicator.failed" = "Failed";
 "menu.activeProject" = "Active Project";
+"settings.appearance.title" = "Appearance";
+"settings.appearance.icon" = "App Icon";
+"settings.appearance.choose" = "Choose App Icon";
+"settings.appearance.original" = "Default";
+"settings.appearance.restore" = "Restore Default";
+"settings.appearance.flightPaths" = "Flight Paths";
+"settings.appearance.buildHammer" = "Build Hammer";
+"settings.appearance.parallelProgress" = "Parallel Progress";
+"settings.appearance.terminalRunway" = "Terminal Runway";
+"settings.appearance.paperPlane" = "Paper Plane";
 "toolbar.openDerivedData" = "Open DerivedData";
 "toolbar.openDirectoryFailed" = "Could not open %@ in Finder.";
