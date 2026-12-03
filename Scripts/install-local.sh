@@ -19,7 +19,19 @@ if [[ -L "$install_path" || ( -e "$install_path" && ! -d "$install_path" ) ]]; t
     echo "Unexpected installation path: $install_path" >&2
     exit 1
 fi
-mkdir -p "$install_path"
-/usr/bin/rsync -aE --delete "$product/" "$install_path/"
-codesign --verify --deep --strict "$install_path"
+staging="$(mktemp -d /Applications/.XcodePilot-install.XXXXXX)"
+trap 'rm -rf -- "$staging"' EXIT
+ditto "$product" "$staging/new.app"
+codesign --verify --deep --strict "$staging/new.app"
+
+if [[ -d "$install_path" ]]; then
+    mv "$install_path" "$staging/previous.app"
+fi
+if ! mv "$staging/new.app" "$install_path"; then
+    if [[ -d "$staging/previous.app" ]] && ! mv "$staging/previous.app" "$install_path"; then
+        trap - EXIT
+        echo "Previous installation saved at $staging/previous.app" >&2
+    fi
+    exit 1
+fi
 echo "Installed $install_path"
