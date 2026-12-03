@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Evgeniy Ivon. All rights reserved.
 
+import AppKit
 import SwiftUI
 
 /// Application controls and shortcuts to Xcode windows
@@ -16,6 +17,8 @@ struct PanelTopBarView: View {
     // MARK: - Layout
     var body: some View {
         HStack(spacing: Margin.x6) {
+            appTitle
+            Spacer(minLength: Margin.x4)
             SymbolButton(symbolName: "plus", help: Localizations.Project.addEntry, action: addEntry)
             SymbolButton(symbolName: "square.grid.2x2", help: Localizations.Xcode.organizer) {
                 viewModel.show(.organizer)
@@ -38,7 +41,6 @@ struct PanelTopBarView: View {
         .buttonStyle(.borderless)
         .labelStyle(.titleAndIcon)
         .font(.system(size: Constants.fontSize))
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Margin.x6)
         .padding(.vertical, Margin.x4)
         .overlay(alignment: .bottom) {
@@ -46,8 +48,25 @@ struct PanelTopBarView: View {
         }
     }
 
+    private var appTitle: some View {
+        HStack(spacing: Margin.x2) {
+            if let icon = NSApp.applicationIconImage {
+                Image(nsImage: icon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Margin.x7, height: Margin.x7)
+                    .accessibilityHidden(true)
+            }
+            Text(CommonConstants.appName)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .font(.system(size: Constants.titleSize, weight: .semibold))
+    }
+
 }
 
 private enum Constants {
     static let fontSize: CGFloat = 11
+    static let titleSize: CGFloat = 13
 }
