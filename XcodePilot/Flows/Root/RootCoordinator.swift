@@ -94,10 +94,6 @@ final class RootCoordinator: IdentifiableObject {
             panelViewModel.alertMessage = Localizations.Project.OpenPanel.title
             return
         }
-        if let existing = entries.first(where: { $0.panel.projectProvider.project == project }) {
-            selectEntry(existing.id)
-            return
-        }
         if additionalPanels.isEmpty && (primaryRemoved || panelViewModel.projectProvider.project == nil) {
             panelViewModel.select(project)
             primaryRemoved = false
