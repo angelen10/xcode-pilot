@@ -18,11 +18,17 @@ final class RootCoordinator: IdentifiableObject {
     @Published private(set) var primaryRemoved = false
     @Published private(set) var activeEntryID: String?
     @Published private(set) var projectEmojis: [String: String] = [:]
+    @Published private(set) var entryOrder: [String] = []
     private var entryIDs: [UUID] = []
 
     var entries: [(id: String, panel: PanelViewModel)] {
         let primary = primaryRemoved ? [] : [(id: "primary", panel: panelViewModel)]
-        return primary + zip(entryIDs, additionalPanels).map { (id: $0.0.uuidString, panel: $0.1) }
+        let panels = primary + zip(entryIDs, additionalPanels).map { (id: $0.0.uuidString, panel: $0.1) }
+        var remaining = Dictionary(uniqueKeysWithValues: panels.map { ($0.id, $0.panel) })
+        let ordered = entryOrder.compactMap { id in
+            remaining.removeValue(forKey: id).map { (id: id, panel: $0) }
+        }
+        return ordered + panels.filter { remaining[$0.id] != nil }
     }
 
     var activePanel: PanelViewModel? {
@@ -45,6 +51,7 @@ final class RootCoordinator: IdentifiableObject {
         primaryRemoved = defaults.getModel(with: Bool.self, by: .primaryRemoved) ?? false
         keepsWindowOnTop = defaults.getModel(with: Bool.self, by: .keepsPanelWindowOnTop) ?? false
         entryIDs = defaults.getModel(with: [UUID].self, by: .panelEntries) ?? []
+        entryOrder = defaults.getModel(with: [String].self, by: .panelEntryOrder) ?? []
         projectEmojis = defaults.getModel(with: [String: String].self, by: .projectEmojis) ?? [:]
         additionalPanels = entryIDs.map { PanelViewModelFactory.buildEntry(id: $0, navigation: navigation) }
         selectEntry(defaults.getModel(with: String.self, by: .activePanelEntry))
@@ -68,6 +75,15 @@ final class RootCoordinator: IdentifiableObject {
         }
         projectEmojis[id] = emoji
         defaults.saveModel(projectEmojis, by: .projectEmojis)
+    }
+
+    func moveEntry(_ id: String, by offset: Int) {
+        var order = entries.map(\.id)
+        guard let index = order.firstIndex(of: id), order.indices.contains(index + offset) else {
+            return
+        }
+        order.swapAt(index, index + offset)
+        saveEntryOrder(order)
     }
 
     func addEntry() {
@@ -113,6 +129,7 @@ final class RootCoordinator: IdentifiableObject {
         }
         projectEmojis = projectEmojis.filter { emoji in entries.contains { $0.id == emoji.key } }
         defaults.saveModel(projectEmojis, by: .projectEmojis)
+        saveEntryOrder(entries.map(\.id))
         selectEntry(activeEntryID)
     }
 
@@ -129,6 +146,11 @@ final class RootCoordinator: IdentifiableObject {
     }
 
     // MARK: - Private methods
+    private func saveEntryOrder(_ order: [String]) {
+        entryOrder = order
+        defaults.saveModel(order, by: .panelEntryOrder)
+    }
+
     private func bindPublishers() {
         navigation
             .sink(receiveValue: { [weak self] event in

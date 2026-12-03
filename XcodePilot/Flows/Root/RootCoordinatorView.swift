@@ -33,13 +33,16 @@ struct RootCoordinatorView: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topBarHeight = $0 }
                 ScrollView {
                     VStack(spacing: .zero) {
-                        ForEach(coordinator.entries, id: \.id) { entry in
+                        let entries = coordinator.entries
+                        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                             PanelView(
                                 viewModel: entry.panel,
                                 isActive: entry.id == coordinator.activeEntryID,
                                 activate: { coordinator.selectEntry(entry.id) },
                                 emoji: coordinator.projectEmojis[entry.id],
                                 setEmoji: { coordinator.setEmoji($0, for: entry.id) },
+                                moveUp: index > 0 ? { coordinator.moveEntry(entry.id, by: -1) } : nil,
+                                moveDown: index < entries.count - 1 ? { coordinator.moveEntry(entry.id, by: 1) } : nil,
                                 showDetails: { detailID = entry.id },
                                 removeEntry: { coordinator.removeEntry(entry.panel) }
                             )

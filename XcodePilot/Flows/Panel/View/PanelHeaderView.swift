@@ -11,6 +11,8 @@ struct PanelHeaderView: View {
     let activate: () -> Void
     let emoji: String?
     let setEmoji: (String?) -> Void
+    let moveUp: (() -> Void)?
+    let moveDown: (() -> Void)?
     let showDetails: () -> Void
 
     // MARK: - Layout
@@ -111,6 +113,16 @@ struct PanelHeaderView: View {
             Divider()
             Button(Localizations.Project.open, action: viewModel.openProject)
                 .keyboardShortcut(isActive ? KeyboardShortcut("o") : nil)
+            if moveUp != nil || moveDown != nil {
+                Button { moveUp?() } label: {
+                    Label(Localizations.Project.moveUp, systemImage: "arrow.up")
+                }
+                .disabled(moveUp == nil)
+                Button { moveDown?() } label: {
+                    Label(Localizations.Project.moveDown, systemImage: "arrow.down")
+                }
+                .disabled(moveDown == nil)
+            }
             if let project = viewModel.project {
                 Button(Localizations.Project.reveal, action: viewModel.revealProject)
                 Button(Localizations.Project.removeFromRecents) {

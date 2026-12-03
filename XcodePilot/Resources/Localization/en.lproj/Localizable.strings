@@ -243,6 +243,8 @@
 "project.menuBarEmoji" = "Menu Bar Emoji…";
 "project.defaultEmoji" = "Restore Default Icon";
 "project.removeEntry" = "Remove this entry";
+"project.moveUp" = "Move Up";
+"project.moveDown" = "Move Down";
 
 "panel.details" = "Project Details";
 "menu.indicator.launching" = "Launching";

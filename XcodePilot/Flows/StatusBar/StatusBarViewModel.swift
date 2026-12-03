@@ -181,7 +181,13 @@ final class StatusBarViewModel: ObservableObject {
         }
         .switchToLatest()
 
-        Publishers.Merge3(entryChanges, preferencesProvider.publisher.map { _ in () }, coordinator.$projectEmojis.map { _ in () })
+        Publishers.Merge4(
+            entryChanges,
+            preferencesProvider.publisher.map { _ in () },
+            coordinator.$projectEmojis.map { _ in () },
+            coordinator.$entryOrder.map { _ in () }
+        )
+        .receive(on: DispatchQueue.main)
         .throttle(for: Constants.refreshThrottle, scheduler: DispatchQueue.main, latest: true)
         .sink(receiveValue: { [weak self] in
             self?.refresh()

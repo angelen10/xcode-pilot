@@ -10,6 +10,8 @@ struct PanelView: View {
     let activate: () -> Void
     let emoji: String?
     let setEmoji: (String?) -> Void
+    let moveUp: (() -> Void)?
+    let moveDown: (() -> Void)?
     let showDetails: () -> Void
     let removeEntry: () -> Void
 
@@ -34,6 +36,8 @@ struct PanelView: View {
                 activate: activate,
                 emoji: emoji,
                 setEmoji: setEmoji,
+                moveUp: moveUp,
+                moveDown: moveDown,
                 showDetails: showDetails
             )
             ToolbarView(viewModel: viewModel, isActive: isActive, removeEntry: removeEntry)

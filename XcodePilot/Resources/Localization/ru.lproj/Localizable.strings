@@ -243,6 +243,8 @@
 "project.menuBarEmoji" = "Эмодзи в строке меню…";
 "project.defaultEmoji" = "Восстановить значок по умолчанию";
 "project.removeEntry" = "Удалить эту запись";
+"project.moveUp" = "Переместить вверх";
+"project.moveDown" = "Переместить вниз";
 
 "panel.details" = "Сведения о проекте";
 "menu.indicator.launching" = "Запуск";

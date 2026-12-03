@@ -6,6 +6,7 @@ enum UserDefaultsKey: String, CaseIterable {
     case primaryRemoved = "xp.primaryRemoved"
     case panelEntries = "xp.panelEntries"
     case activePanelEntry = "xp.activePanelEntry"
+    case panelEntryOrder = "xp.panelEntryOrder"
     case keepsPanelWindowOnTop = "xp.keepsPanelWindowOnTop"
     case projectEmojis = "xp.projectEmojis"
     case preferences = "xp.preferences"
