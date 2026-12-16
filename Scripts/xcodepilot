@@ -1,0 +1,110 @@
+#!/usr/bin/env swift
+// Copyright (c) 2026 Evgeniy Ivon. All rights reserved.
+
+import Foundation
+
+typealias Object = [String: Any]
+let args = Array(CommandLine.arguments.dropFirst())
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+    exit(1)
+}
+func option(_ flag: String) -> String? {
+    guard let index = args.firstIndex(of: flag), index + 1 < args.count else { return nil }
+    return args[index + 1]
+}
+guard let action = args.first, ["list", "build", "run", "stop", "status", "logs"].contains(action) else {
+    fail("Usage: xcodepilot list|build|run|status|stop|logs [--profile UUID | --project PATH_OR_SCHEME --device NAME] [--json] [--follow] [--console] [--background]")
+}
+let name = "dev.ivon.XcodePilot.panels.v1" as CFString
+var remote = CFMessagePortCreateRemote(nil, name)
+if remote == nil {
+    let open = Process()
+    open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+    open.arguments = ["-gj", "-b", "dev.ivon.XcodePilot"]
+    try open.run()
+    open.waitUntilExit()
+    for _ in 0..<100 where remote == nil {
+        Thread.sleep(forTimeInterval: 0.1)
+        remote = CFMessagePortCreateRemote(nil, name)
+    }
+}
+guard let port = remote else { fail("Start the updated XcodePilot app and retry") }
+var profile = [String: String]()
+func send(_ verb: String, offset: Int = 0) throws -> Object {
+    var request: Object = profile
+    request["action"] = verb
+    request["offset"] = offset
+    request["console"] = args.contains("--console")
+    let bytes = try JSONSerialization.data(withJSONObject: request)
+    var reply: Unmanaged<CFData>?
+    guard CFMessagePortSendRequest(port, 1, bytes as CFData, 3, 10, CFRunLoopMode.defaultMode.rawValue, &reply) == 0,
+          let data = reply?.takeRetainedValue(),
+          let result = try JSONSerialization.jsonObject(with: data as Data) as? Object else {
+        fail("Lost connection. Check status before retrying.")
+    }
+    if let error = result["error"] as? String { fail(error) }
+    return result
+}
+func show(_ result: Object) throws {
+    print(String(decoding: try JSONSerialization.data(withJSONObject: result, options: .sortedKeys), as: UTF8.self))
+    fflush(stdout)
+}
+let listing = try send("list")
+let profiles = listing["profiles"] as? [[String: String]] ?? []
+if action == "list" {
+    if args.contains("--json") { try show(listing) }
+    else {
+        for p in profiles { print(["id", "scheme", "device", "path"].compactMap { p[$0] }.joined(separator: "  ")) }
+    }
+    exit(0)
+}
+let matches = profiles.filter { p in
+    let label = [p["scheme"], p["device"]].compactMap { $0 }.joined(separator: " ")
+    if let key = option("--profile") {
+        return key == p["id"] || key == label || key == label.replacingOccurrences(of: " iPhone ", with: " ")
+    }
+    guard let project = option("--project"), project == p["path"] || project == p["scheme"] else { return false }
+    return option("--device") == nil || option("--device") == p["device"]
+}
+guard matches.count == 1, let selected = matches.first else { fail("Select one ready profile from xcodepilot list using --profile UUID") }
+profile = selected
+var result = try send(action)
+if action == "logs" {
+    let key = args.contains("--console") ? "instance" : "task"
+    let initial = result[key] as? String
+    while result[key] as? String == initial {
+        let lines = result["lines"] as? [String] ?? []
+        if args.contains("--json") { try show(result) }
+        else { lines.forEach { print($0) }; fflush(stdout) }
+        if lines.isEmpty {
+            if !args.contains("--follow") { break }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        result = try send("logs", offset: result["next"] as? Int ?? 0)
+    }
+    exit(0)
+}
+if ["build", "run"].contains(action), !args.contains("--background") {
+    let task = result["task"] as? String
+    let previous = result["instance"] as? String
+    var deadline: Date?
+    while true {
+        guard task == result["task"] as? String else { fail("Task replaced or dismissed") }
+        let build = result["build"] as? String
+        if build != "running" {
+            guard build == "succeeded" else { try show(result); exit(1) }
+            if action == "build" { break }
+            if result["instance"] as? String != previous, let state = result["run"] as? String {
+                if state == "running" { break }
+                if state.hasPrefix("failed") || state.hasPrefix("exited") { try show(result); exit(1) }
+            } else {
+                if deadline == nil { deadline = Date().addingTimeInterval(60) }
+                if let deadline, deadline < Date() { fail("Launch not confirmed. Check logs.") }
+            }
+        }
+        Thread.sleep(forTimeInterval: 0.5)
+        result = try send("status")
+    }
+}
+try show(result)

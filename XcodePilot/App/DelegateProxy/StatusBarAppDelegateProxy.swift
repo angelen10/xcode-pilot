@@ -15,6 +15,7 @@ final class StatusBarAppDelegateProxy: NSObject {
 
     // MARK: - Properties
     private var controller: StatusBarController?
+    private var commands: PanelCommands?
     private var iconSubscription: AnyCancellable?
 
     private func applyIcon(_ icon: ApplicationIcon, updatesFinder: Bool) {
@@ -40,6 +41,7 @@ extension StatusBarAppDelegateProxy: NSApplicationDelegate {
             return
         }
         let coordinator = RootCoordinator()
+        commands = PanelCommands(coordinator: coordinator)
         let initialIcon = preferencesProvider.preferences.applicationIcon
         applyIcon(initialIcon, updatesFinder: initialIcon != .original)
         iconSubscription = preferencesProvider.publisher

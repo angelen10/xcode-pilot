@@ -43,16 +43,21 @@ final class BuildProvider {
 
     // MARK: - Private methods
     @MainActor
-    private func perform(_ action: BuildAction, request: BuildRequest) async {
+    private func perform(_ activity: BuildActivity) async {
+        let action = activity.action
+        let request = activity.request
         if action == .run {
             await runProvider.stop()
         }
+        guard !Task.isCancelled else {
+            update(activity.id) {
+                $0.status = .cancelled
+                $0.finishedAt = Date()
+            }
+            return
+        }
         let resultBundle = action.producesResultBundle ? BuildPaths.makeResultBundle() : nil
         let archivePath = action == .archive ? BuildPaths.makeArchive(scheme: request.scheme) : nil
-
-        var activity = BuildActivity(action: action, request: request)
-        activity.expectedDuration = durations[request.durationKey(for: action)]
-        begin(activity)
 
         // Build settings are read alongside the build, Run needs them the moment it succeeds
         let productTask = action == .run ? Task { [xcodeBuildService] in try await xcodeBuildService.runnableProduct(request) } : nil
@@ -68,6 +73,9 @@ final class BuildProvider {
         }
         do {
             let product = try await productTask.value
+            guard self.activity?.id == activity.id, !Task.isCancelled else {
+                return
+            }
             await runProvider.launch(product, on: request.destination)
         } catch {
             update(activity.id) { $0.issues.append(BuildIssue(severity: .error, message: error.localizedDescription)) }
@@ -248,16 +256,24 @@ extension BuildProvider: BuildProviderProtocol {
         activity?.isRunning == true
     }
 
+    @MainActor
     func start(_ action: BuildAction, request: BuildRequest) {
         guard isBusy == false else {
             return
         }
+        var activity = BuildActivity(action: action, request: request)
+        activity.expectedDuration = durations[request.durationKey(for: action)]
+        begin(activity)
+
         task = Task { @MainActor [weak self] in
-            await self?.perform(action, request: request)
+            await self?.perform(activity)
         }
     }
 
     func cancel() {
+        if handle == nil {
+            task?.cancel()
+        }
         handle?.cancel()
     }
 

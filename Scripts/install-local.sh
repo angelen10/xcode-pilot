@@ -35,3 +35,6 @@ if ! mv "$staging/new.app" "$install_path"; then
     exit 1
 fi
 echo "Installed $install_path"
+cli_dir="$HOME/.local/bin"
+mkdir -p "$cli_dir"
+install -m 755 Scripts/xcodepilot "$cli_dir/xcodepilot"

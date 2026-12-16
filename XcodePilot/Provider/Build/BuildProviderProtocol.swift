@@ -17,6 +17,7 @@ protocol BuildProviderProtocol: AnyObject {
 
     // MARK: - Methods
     /// Starts an action; Run also launches the product once the build succeeded
+    @MainActor
     func start(_ action: BuildAction, request: BuildRequest)
     /// Interrupts the running action
     func cancel()
