@@ -1,6 +1,6 @@
 # Xcode Pilot
 
-[English](README.md) · **Русский**
+[English](README.md) · **Русский** · [简体中文](README.zh-CN.md)
 
 Приложение в строке меню macOS для сборки и запуска Xcode-проектов без открытого Xcode.
 Всё делается через `xcodebuild`, `simctl` и `devicectl`, поэтому Xcode.app может быть закрыт.
