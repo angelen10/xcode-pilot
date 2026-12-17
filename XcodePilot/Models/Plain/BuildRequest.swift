@@ -22,6 +22,13 @@ struct BuildRequest: Hashable {
             .appendingPathComponent("Library/Developer/Xcode/DerivedData/XcodePilot-" + entryID.uuidString)
     }
 
+    func canReuseProduct(from source: BuildRequest) -> Bool {
+        entryID != source.entryID && project == source.project && scheme == source.scheme &&
+            configuration == source.configuration && destination.id != source.destination.id &&
+            destination.isSimulator && destination.isRunnable && source.destination.isRunnable &&
+            destination.platform == source.destination.platform && destination.arch == source.destination.arch
+    }
+
     /// Key the duration of previous runs is remembered under, to estimate the progress of the next one
     func durationKey(for action: BuildAction) -> String {
         [project.path, scheme, action.rawValue, destination.platform, configuration ?? String.empty]

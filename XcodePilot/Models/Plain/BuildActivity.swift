@@ -30,6 +30,8 @@ struct BuildActivity: Identifiable {
     var testSummary: TestSummary?
     var archive: ArchiveInfo?
     var exportURL: URL?
+    var builtProduct: RunnableProduct?
+    var reusedFrom: UUID?
     var isUpload = false
 
     // MARK: - Computed properties

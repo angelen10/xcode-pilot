@@ -6,6 +6,18 @@ import XCTest
 final class XcodeBuildArgumentsTests: XCTestCase {
 
     // MARK: - Tests
+    func testReuseRequiresMatchingSimulatorProfilesOnDifferentDevices() {
+        let source = TestData.request
+        let other = Destination(id: "other", platform: "iOS Simulator", name: "Phone", arch: "arm64", variant: nil, os: "26.5")
+        func target(_ scheme: String, configuration: String? = nil, destination: Destination = other) -> BuildRequest {
+            BuildRequest(project: source.project, scheme: scheme, configuration: configuration, destination: destination, entryID: UUID())
+        }
+        XCTAssertTrue(target("App").canReuseProduct(from: source))
+        XCTAssertFalse(target("Other").canReuseProduct(from: source))
+        XCTAssertFalse(target("App", configuration: "Release").canReuseProduct(from: source))
+        XCTAssertFalse(target("App", destination: source.destination).canReuseProduct(from: source))
+    }
+
     func testBuildForSimulatorSkipsProvisioning() {
         let resultBundle = URL(fileURLWithPath: "/tmp/r.xcresult")
         let command = XcodeBuildArguments.action(.build, TestData.request, resultBundle: resultBundle, archivePath: nil)

@@ -19,6 +19,8 @@ protocol BuildProviderProtocol: AnyObject {
     /// Starts an action; Run also launches the product once the build succeeded
     @MainActor
     func start(_ action: BuildAction, request: BuildRequest)
+    @MainActor
+    func reuse(_ product: RunnableProduct, from source: UUID, request: BuildRequest)
     /// Interrupts the running action
     func cancel()
     /// Exports the archive to the export folder, or uploads it to App Store Connect

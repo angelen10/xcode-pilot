@@ -55,7 +55,7 @@ final class PanelCommands {
             return ["error": "Profile unavailable"]
         }
         switch command.action {
-        case "run", "build":
+        case "run", "build", "reuseRun":
             guard command.path == request.project.path, command.scheme == request.scheme,
                   command.device == request.destination.name else {
                 return ["error": "Profile changed"]
@@ -63,7 +63,21 @@ final class PanelCommands {
             guard !panel.isBusy, panel.runProvider.run?.isPreparing != true else {
                 return ["error": "Profile busy"]
             }
-            panel.start(command.action == "run" ? .run : .build)
+            if command.action == "reuseRun" {
+                guard let sourceID = command.reuseFrom,
+                      let source = panels.first(where: { $0.projectProvider.request?.entryID == sourceID }),
+                      let activity = source.buildProvider.activity, activity.status == .succeeded,
+                      activity.request == source.projectProvider.request, let product = activity.builtProduct else {
+                    return ["error": "Run the source profile successfully first"]
+                }
+                guard request.canReuseProduct(from: activity.request), product.isApplication,
+                      product.bundleIdentifier != nil, FileManager.default.fileExists(atPath: product.productPath) else {
+                    return ["error": "Incompatible simulator profiles or missing app"]
+                }
+                panel.buildProvider.reuse(product, from: sourceID, request: request)
+            } else {
+                panel.start(command.action == "run" ? .run : .build)
+            }
 
         case "stop":
             panel.stop()
@@ -83,6 +97,7 @@ final class PanelCommands {
                                      "run": run.map { String(describing: $0.state) } ?? "idle",
                                      "instance": run?.id.uuidString ?? "",
                                      "errors": activity?.errorCount ?? 0]
+        result["reusedFrom"] = activity?.reusedFrom?.uuidString
         result["step"] = activity?.step
         result["progress"] = activity?.estimatedProgress
         if command.action == "logs" {
@@ -104,6 +119,7 @@ private struct PanelCommand: Decodable {
     let path: String?
     let scheme: String?
     let device: String?
+    let reuseFrom: UUID?
     let offset: Int?
     let console: Bool?
 }

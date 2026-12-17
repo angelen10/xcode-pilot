@@ -76,6 +76,7 @@ final class BuildProvider {
             guard self.activity?.id == activity.id, !Task.isCancelled else {
                 return
             }
+            update(activity.id) { $0.builtProduct = product }
             await runProvider.launch(product, on: request.destination)
         } catch {
             update(activity.id) { $0.issues.append(BuildIssue(severity: .error, message: error.localizedDescription)) }
@@ -267,6 +268,32 @@ extension BuildProvider: BuildProviderProtocol {
 
         task = Task { @MainActor [weak self] in
             await self?.perform(activity)
+        }
+    }
+
+    @MainActor
+    func reuse(_ product: RunnableProduct, from source: UUID, request: BuildRequest) {
+        guard isBusy == false else {
+            return
+        }
+        var activity = BuildActivity(action: .run, request: request)
+        activity.reusedFrom = source
+        activity.step = "Reuse " + product.name
+        begin(activity)
+        log.append(["Reusing " + product.productPath + " from " + source.uuidString])
+        task = Task { @MainActor [weak self] in
+            guard let self else {
+                return
+            }
+            await runProvider.stop()
+            update(activity.id) {
+                $0.status = Task.isCancelled ? .cancelled : .succeeded
+                $0.finishedAt = Date()
+            }
+            guard !Task.isCancelled, self.activity?.id == activity.id else {
+                return
+            }
+            await runProvider.launch(product, on: request.destination)
         }
     }
 

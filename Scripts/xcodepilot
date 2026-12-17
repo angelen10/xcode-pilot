@@ -13,8 +13,13 @@ func option(_ flag: String) -> String? {
     guard let index = args.firstIndex(of: flag), index + 1 < args.count else { return nil }
     return args[index + 1]
 }
+let reuse = option("--reuse-from").flatMap { UUID(uuidString: $0) }
+if args.contains(where: { $0.hasPrefix("--reuse-from") }),
+   args.first != "run" || reuse == nil || args.filter({ $0 == "--reuse-from" }).count != 1 {
+    fail("Expected run --reuse-from SOURCE_PROFILE_UUID")
+}
 guard let action = args.first, ["list", "build", "run", "stop", "status", "logs"].contains(action) else {
-    fail("Usage: xcodepilot list|build|run|status|stop|logs [--profile UUID | --project PATH_OR_SCHEME --device NAME] [--json] [--follow] [--console] [--background]")
+    fail("Usage: xcodepilot list|build|run|status|stop|logs [--profile UUID | --project PATH_OR_SCHEME --device NAME] [--reuse-from UUID] [--json] [--follow] [--console] [--background]")
 }
 let name = "dev.ivon.XcodePilot.panels.v1" as CFString
 var remote = CFMessagePortCreateRemote(nil, name)
@@ -69,7 +74,8 @@ let matches = profiles.filter { p in
 }
 guard matches.count == 1, let selected = matches.first else { fail("Select one ready profile from xcodepilot list using --profile UUID") }
 profile = selected
-var result = try send(action)
+if let reuse { profile["reuseFrom"] = reuse.uuidString }
+var result = try send(reuse == nil ? action : "reuseRun")
 if action == "logs" {
     let key = args.contains("--console") ? "instance" : "task"
     let initial = result[key] as? String
